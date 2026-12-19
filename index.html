@@ -1,0 +1,3608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#064e3b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HRIS Personal">
+  <title>HRIS Personal • SIT Al Qalam</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="shortcut icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-192.png">
+  <link id="pwaManifestLink" rel="manifest" href="./manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --gas-mobile-w: 100%;
+    }
+    html {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-size: 13.5px;
+    }
+    @media (min-width: 768px) {
+      html { font-size: 14.5px; }
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      position: relative;
+    }
+    input, select, textarea, img, svg {
+      min-width: 0;
+      max-width: 100%;
+    }
+    /* Fix bug banner Google Apps Script (iframe dipaksa 704px di layar HP) */
+    body.gas-mobile-fix {
+      background: #f1f5f9;
+    }
+    body.gas-mobile-fix #loginScreen,
+    body.gas-mobile-fix #appShell,
+    body.gas-mobile-fix #bottomNavBar,
+    body.gas-mobile-fix #mobilePinjamanModal,
+    body.gas-mobile-fix #mobileCutiModal,
+    body.gas-mobile-fix #notifInboxModal,
+    body.gas-mobile-fix #faceScanModal,
+    body.gas-mobile-fix #slipDetailModal {
+      width: var(--gas-mobile-w) !important;
+      max-width: var(--gas-mobile-w) !important;
+      margin-left: 0 !important;
+      margin-right: auto !important;
+      left: 0 !important;
+      right: auto !important;
+    }
+    body.gas-mobile-fix #loginCard {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+    body.gas-mobile-fix .swal2-container {
+      width: var(--gas-mobile-w) !important;
+      left: 0 !important;
+      right: auto !important;
+    }
+    body.gas-mobile-fix .swal2-popup {
+      max-width: calc(var(--gas-mobile-w) - 24px) !important;
+    }
+    .swal2-popup {
+      max-width: calc(100vw - 24px) !important;
+      box-sizing: border-box !important;
+    }
+    .safe-pb { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px)); }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printSlipModalArea, #printSlipModalArea * { visibility: visible !important; }
+      #printSlipModalArea { position: fixed; inset: 0; width: 100%; background: white; padding: 16px; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen w-full overflow-x-hidden flex flex-col justify-center px-4 py-5 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800">
+    <div id="loginCard" class="w-full max-w-[380px] mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-emerald-200/40">
+      <div class="bg-emerald-950 text-white px-5 py-5 text-center space-y-2">
+        <div class="w-20 h-20 mx-auto flex items-center justify-center drop-shadow-[0_6px_14px_rgba(0,0,0,0.4)]">
+          <img src="./logo.png" alt="Logo Yayasan Islam Al Qalam" class="w-full h-full object-contain">
+        </div>
+        <h1 class="text-base font-extrabold tracking-tight">HRIS Personal Al Qalam</h1>
+      </div>
+      <form id="loginForm" onsubmit="handlePersonalLogin(event)" class="p-5 space-y-3.5">
+        <div id="setupSheetWarning" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+          <div class="font-bold">Database Spreadsheet Utama Belum Terhubung</div>
+          <p class="text-[11px]">Tempelkan ID Google Spreadsheet dari Aplikasi HRD Utama (Menu Kehadiran &rarr; Salin ID Database Sheet):</p>
+          <div class="flex gap-1.5 min-w-0">
+            <input id="setupSpreadsheetIdInput" type="text" placeholder="1AbC...xyz" class="flex-1 min-w-0 border border-amber-300 rounded-lg px-2 py-1.5 font-mono text-[11px] bg-white">
+            <button type="button" onclick="saveSetupSpreadsheetId()" class="shrink-0 px-2.5 py-1.5 bg-amber-600 text-white rounded-lg font-bold text-[11px]">Simpan</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ID Pegawai / Username</label>
+          <input id="loginUsername" type="text" required autocomplete="username" placeholder="Contoh: 20020610001 atau admin" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer min-w-0">
+            <input id="loginRememberMe" type="checkbox" checked class="rounded text-emerald-600 shrink-0"> <span class="truncate">Ingat login di HP ini</span>
+          </label>
+          <span id="modeEnvBadge" class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Checking...</span>
+        </div>
+        <button id="btnPersonalLogin" type="submit" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold rounded-xl text-sm shadow-lg shadow-emerald-700/20 transition">
+          Masuk ke HRIS Personal
+        </button>
+        <p class="text-[11px] text-center text-slate-500 leading-snug">
+          Pegawai: login otomatis memakai <strong class="text-slate-700">ID Pegawai (NIP)</strong> &amp; password standar <strong class="text-slate-700">123456</strong>.
+        </p>
+        <div id="demoQuickLoginBox" class="hidden pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-1.5">
+          <div class="font-bold text-slate-600">Preview Mode Lokal (Demo):</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="quickDemoLogin('admin','admin123')" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold text-slate-700">Admin/HRD</button>
+            <button type="button" onclick="quickDemoLogin('kepsek_sd','alqalam123')" class="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg font-semibold text-emerald-800">Kepsek</button>
+            <button type="button" onclick="quickDemoLogin('20010620001','123456')" class="px-2 py-1 bg-teal-50 hover:bg-teal-100 rounded-lg font-semibold text-teal-800">Pegawai (20010620001)</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN MOBILE APP SHELL -->
+  <div id="appShell" class="hidden min-h-screen w-full md:max-w-[460px] md:mx-auto md:shadow-xl bg-slate-50 relative safe-pb overflow-x-hidden">
+
+    <!-- TOP STICKY HEADER -->
+    <header class="sticky top-0 z-30 bg-emerald-950 text-white px-3 py-2.5 flex items-center justify-between gap-2 shadow-md">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <div id="hdrAvatar" class="w-8 h-8 rounded-xl bg-emerald-700 border border-amber-300/40 flex items-center justify-center font-extrabold text-xs text-amber-200 shrink-0">S</div>
+        <div class="min-w-0 flex-1">
+          <div id="hdrNama" class="font-bold text-xs truncate">Pegawai Al Qalam</div>
+          <div id="hdrSub" class="text-[10px] text-emerald-200 truncate">Semua Unit</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnHeaderNotif" type="button" onclick="openNotifInboxModal()" title="Notifikasi" class="relative p-1.5 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="notifHeaderBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center shadow ring-2 ring-emerald-950">0</span>
+        </button>
+        <button type="button" onclick="refreshPersonalData(true)" title="Muat Ulang" class="p-1.5 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="logoutPersonal()" title="Keluar" class="p-1.5 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-100">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- FLOATING MESSAGE-STYLE NOTIFICATION BANNER -->
+    <div id="floatingNotifBanner" class="hidden fixed top-2 left-2 right-2 md:left-1/2 md:-translate-x-1/2 md:w-[440px] z-50 bg-white border-l-4 border-emerald-600 rounded-2xl shadow-2xl p-3 flex items-start gap-2.5 cursor-pointer transition-all">
+      <img src="./icon-192.png" alt="Al Qalam" class="w-9 h-9 rounded-xl shrink-0 shadow-sm">
+      <div class="min-w-0 flex-1" onclick="handleFloatingNotifClick()">
+        <div class="flex items-center justify-between gap-2">
+          <span id="floatingNotifTitle" class="font-extrabold text-xs text-slate-900 truncate">Notifikasi Baru</span>
+          <span class="text-[9px] font-bold text-emerald-700 shrink-0">Baru saja</span>
+        </div>
+        <div id="floatingNotifBody" class="text-[11px] text-slate-600 leading-snug line-clamp-2 mt-0.5">-</div>
+      </div>
+      <button type="button" onclick="hideFloatingNotifBanner(event)" class="p-1 text-slate-400 hover:text-slate-700 shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- PAGE 1: HOME / ABSEN HP -->
+    <main id="tab-home" class="p-3 space-y-3">
+      <div class="bg-gradient-to-br from-emerald-800 to-teal-700 text-white rounded-2xl p-4 shadow-lg space-y-2.5">
+        <div class="flex items-center justify-between gap-2 text-[11px] text-emerald-100">
+          <span id="homeTodayDate" class="font-semibold truncate min-w-0">-</span>
+        </div>
+        <div class="flex items-end justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] text-emerald-100/90">Waktu Saat Ini (WIB)</div>
+            <div id="liveClock" class="text-2xl font-extrabold font-mono tracking-tight">07:00:00</div>
+          </div>
+          <div class="text-right text-xs shrink-0">
+            <div class="text-emerald-200 text-[10px]">Jam Kerja Anda</div>
+            <div id="homeScheduleTime" class="font-mono font-bold text-xs">07:00 – 15:30</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-xs">
+          <div class="bg-black/15 rounded-xl p-2 min-w-0">
+            <div class="text-[10px] text-emerald-200 truncate">Check-In Hari Ini</div>
+            <div id="homeTodayIn" class="text-base font-mono font-extrabold">--:--</div>
+          </div>
+          <div class="bg-black/15 rounded-xl p-2 min-w-0">
+            <div class="text-[10px] text-emerald-200 truncate">Check-Out Hari Ini</div>
+            <div id="homeTodayOut" class="text-base font-mono font-extrabold">--:--</div>
+          </div>
+        </div>
+        <div id="homeTodayStatusText" class="text-[10px] text-emerald-100 flex items-center justify-between gap-2">
+          <span class="truncate min-w-0">Belum absen hari ini</span>
+          <span id="homeTodaySourceBadge" class="shrink-0 px-2 py-0.5 rounded bg-white/15 font-semibold text-[10px]">-</span>
+        </div>
+      </div>
+
+      <!-- ADMIN MONITORING NOTICE (NON-NIP) -->
+      <div id="adminMonitoringNotice" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-3.5 text-xs space-y-1 shadow-sm">
+        <div class="font-extrabold flex items-center gap-1.5"><i data-lucide="shield" class="w-4 h-4 text-amber-700"></i> Mode Monitoring Admin</div>
+        <p class="text-[11px] leading-snug">Fitur <strong>Check-In/Out</strong> dan <strong>Pengajuan Form Cuti/Izin</strong> khusus untuk akun <strong>ID Pegawai (NIP)</strong>. Gunakan menu <strong>Approval</strong> &amp; <strong>Notifikasi</strong> untuk memantau pengajuan.</p>
+      </div>
+
+      <!-- OUTBOX SYNC BANNER (ANTRIAN KIRIM BERTAHAP) -->
+      <div id="outboxSyncBanner" class="hidden bg-sky-50 border border-sky-300 text-sky-950 rounded-2xl p-3 text-xs shadow-sm flex items-center justify-between gap-2">
+        <div class="flex items-start gap-2 min-w-0">
+          <i data-lucide="cloud-upload" class="w-4 h-4 text-sky-700 shrink-0 mt-0.5"></i>
+          <div class="min-w-0">
+            <div id="outboxSyncTitle" class="font-extrabold text-sky-900">Data Tersimpan di HP</div>
+            <div id="outboxSyncSub" class="text-[11px] text-sky-800 leading-snug">Menunggu sinkronisasi bertahap ke server...</div>
+          </div>
+        </div>
+        <button id="btnSyncOutboxNow" type="button" onclick="processOutboxQueue(true)" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-[11px] shadow-sm">
+          Kirim
+        </button>
+      </div>
+
+      <!-- BIOMETRIC & FACE SCAN CHECK-IN / CHECK-OUT CARD -->
+      <div id="checkinActionCard" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-bold text-slate-800 flex items-center gap-1.5 min-w-0 truncate">
+            <i data-lucide="map-pin" class="w-4 h-4 text-teal-600 shrink-0"></i> Lokasi GPS &amp; Verifikasi Absen
+          </h2>
+          <button type="button" onclick="refreshDeviceGPS(true)" class="shrink-0 text-[11px] font-bold text-teal-700 hover:underline">Cek GPS Ulang</button>
+        </div>
+        <div id="gpsStatusBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 break-words">
+          Mendeteksi koordinat lokasi perangkat...
+        </div>
+        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px]">
+          <span class="flex items-center gap-1.5 font-bold text-emerald-900 min-w-0">
+            <i data-lucide="fingerprint" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+            <span id="biometricStatusText" class="truncate">Memeriksa status sidik jari...</span>
+          </span>
+          <span id="biometricStatusBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-200 text-emerald-900">-</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-indigo-50/70 border border-indigo-200 text-[11px]">
+          <span class="flex items-center gap-1.5 font-bold text-indigo-900 min-w-0">
+            <i data-lucide="scan-face" class="w-4 h-4 text-indigo-700 shrink-0"></i>
+            <span id="faceStatusText" class="truncate">Memeriksa status rekaman wajah...</span>
+          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnRekamWajahQuick" type="button" onclick="openFaceEnrollmentModal()" class="hidden px-2 py-0.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[9.5px] font-extrabold">Rekam Wajah</button>
+            <span id="faceStatusBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-200 text-indigo-900">-</span>
+          </div>
+        </div>
+        <input id="checkinNoteInput" type="text" placeholder="Catatan absen (opsional, misal: tugas luar...)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50">
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button type="button" onclick="startBiometricCheckInOut('in')" class="py-3 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5">
+            <i data-lucide="fingerprint" class="w-4 h-4 shrink-0"></i> <span class="truncate">Check-In Sidik Jari</span>
+          </button>
+          <button type="button" onclick="startBiometricCheckInOut('out')" class="py-3 px-2 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5">
+            <i data-lucide="fingerprint" class="w-4 h-4 shrink-0"></i> <span class="truncate">Check-Out Sidik Jari</span>
+          </button>
+        </div>
+        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+          <div class="text-[10px] font-semibold text-slate-500 text-center">Sidik jari bermasalah atau tidak didukung? Gunakan Scan Wajah Live:</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openFaceScanModal('in')" class="py-2 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[11px] flex items-center justify-center gap-1">
+              <i data-lucide="scan-face" class="w-3.5 h-3.5 shrink-0"></i> <span class="truncate">Scan Wajah In</span>
+            </button>
+            <button type="button" onclick="openFaceScanModal('out')" class="py-2 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-bold text-[11px] flex items-center justify-center gap-1">
+              <i data-lucide="scan-face" class="w-3.5 h-3.5 shrink-0"></i> <span class="truncate">Scan Wajah Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RINGKASAN BULAN BERJALAN -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-bold text-slate-800 truncate">Ringkasan Kehadiran Saya</h3>
+          <button type="button" onclick="switchPersonalTab('scanlog')" class="shrink-0 text-[11px] font-bold text-emerald-700">Lihat Semua &rarr;</button>
+        </div>
+        <div id="homeMiniStats" class="grid grid-cols-4 gap-1.5 text-center text-xs"></div>
+      </div>
+    </main>
+
+    <!-- PAGE 2: CUTI & PERIZINAN -->
+    <main id="tab-cuti" class="hidden p-3 space-y-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-sm font-extrabold text-slate-800 truncate">Cuti &amp; Perizinan Saya</h2>
+          <p class="text-[11px] text-slate-500">Durasi otomatis hitung hari kerja efektif.</p>
+        </div>
+        <button id="btnAjukanCuti" type="button" onclick="openMobileCutiModal()" class="shrink-0 px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs shadow-sm flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajukan
+        </button>
+      </div>
+      <div id="mobileCutiList" class="space-y-2"></div>
+    </main>
+
+    <!-- PAGE 2B: PINJAMAN KARYAWAN -->
+    <main id="tab-pinjaman" class="hidden p-3 space-y-3">
+      <div class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Total Sisa Pinjaman Anda</div>
+            <div id="mobilePinjTotalSisa" class="text-2xl font-black font-mono text-white mt-0.5">Rp 0</div>
+          </div>
+          <button id="btnAjukanPinjaman" type="button" onclick="openMobilePinjamanModal()" class="shrink-0 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-xl text-xs shadow-sm flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajukan
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-[11px]">
+          <div>
+            <span class="text-emerald-200 block text-[10px]">Potongan Cicilan / Bln</span>
+            <strong id="mobilePinjCicilanBulan" class="font-mono text-white">Rp 0</strong>
+          </div>
+          <div>
+            <span class="text-emerald-200 block text-[10px]">Pinjaman Aktif / Proses</span>
+            <strong id="mobilePinjCountSummary" class="text-white">0 Aktif &bull; 0 Proses</strong>
+          </div>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-500 bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 shadow-sm">
+        Alur persetujuan: <strong>1. Atasan Langsung</strong> &rarr; <strong>2. Kepala Bagian SDM</strong> &rarr; <strong>3. Bagian Keuangan</strong>.
+      </div>
+      <div id="mobilePinjamanList" class="space-y-2.5"></div>
+    </main>
+
+    <!-- PAGE 3: SCANLOG PRIBADI -->
+    <main id="tab-scanlog" class="hidden p-3 space-y-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold text-slate-800">Laporan Scanlog Pribadi</h2>
+            <p class="text-[11px] text-slate-500">Finger, Absen HP, Cuti Resmi, Jadwal Kerja &amp; Kalender Libur.</p>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap">
+            <button type="button" onclick="setScanlogPreset('month')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Bulan Ini</button>
+            <button type="button" onclick="setScanlogPreset('7d')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">7 Hari</button>
+            <button type="button" onclick="setScanlogPreset('30d')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">30 Hari</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block text-[10px] font-bold text-slate-500">
+            Dari Tanggal
+            <input id="scanlogFromFilter" type="date" onchange="onScanlogFilterChanged()" class="mt-0.5 w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50">
+          </label>
+          <label class="block text-[10px] font-bold text-slate-500">
+            Sampai Tanggal
+            <input id="scanlogToFilter" type="date" onchange="onScanlogFilterChanged()" class="mt-0.5 w-full border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 bg-slate-50">
+          </label>
+        </div>
+        <div id="scanlogScheduleMeta" class="text-[10px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1"></div>
+        <div id="scanlogMonthSummary" class="grid grid-cols-4 gap-1.5 text-center text-xs"></div>
+      </div>
+      <div id="mobileScanlogList" class="space-y-2"></div>
+    </main>
+
+    <!-- PAGE 4: APPROVAL ATASAN -->
+    <main id="tab-approval" class="hidden p-3 space-y-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+        <h2 class="text-sm font-extrabold text-slate-800">Kotak Approval Pimpinan</h2>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+          <button id="appSubBtnCuti" type="button" onclick="switchApprovalSub('cuti')" class="py-2 px-1.5 rounded-xl bg-emerald-700 text-white truncate">Cuti &amp; Izin</button>
+          <button id="appSubBtnPinj" type="button" onclick="switchApprovalSub('pinjaman')" class="py-2 px-1.5 rounded-xl bg-slate-100 text-slate-600 truncate">Pinjaman</button>
+        </div>
+      </div>
+      <div id="approvalQueueList" class="space-y-2"></div>
+    </main>
+
+    <!-- PAGE 5: SLIP GAJI & PROFIL -->
+    <main id="tab-profil" class="hidden p-3 space-y-3">
+      <div class="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm text-xs font-bold">
+        <button id="profSubBtnSlip" type="button" onclick="switchProfileSub('slip')" class="py-2 rounded-xl bg-emerald-700 text-white">Slip Gaji</button>
+        <button id="profSubBtnBio" type="button" onclick="switchProfileSub('bio')" class="py-2 rounded-xl text-slate-600">Profil &amp; Password</button>
+      </div>
+
+      <div id="profileSlipSection" class="space-y-2"></div>
+
+      <div id="profileBioSection" class="hidden space-y-3">
+        <form id="changePasswordCard" onsubmit="handleChangePersonalPassword(event)" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5 text-xs">
+          <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-4 h-4 text-emerald-700"></i> Ubah Password Akun
+          </h3>
+          <div id="firstLoginPasswordBanner" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] leading-snug">
+            <div class="font-extrabold">Login Pertama &mdash; Silakan Ganti Password</div>
+            <p class="mt-0.5">Anda masih menggunakan password standar (<strong>123456</strong>). Buat password baru terlebih dahulu sebelum menggunakan menu lainnya.</p>
+          </div>
+          <input id="pwOld" type="password" required placeholder="Password lama (standar: 123456)" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+          <input id="pwNew" type="password" required minlength="6" placeholder="Password baru (min 6 karakter)" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+          <input id="pwConfirm" type="password" required minlength="6" placeholder="Ulangi password baru" class="w-full border border-slate-200 rounded-xl px-3 py-2">
+          <button type="submit" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl">Simpan Password Baru</button>
+        </form>
+        <div id="profileBioCard" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-1.5 text-xs"></div>
+        <div id="profileDocsCard" class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-1.5 text-xs"></div>
+      </div>
+    </main>
+
+    <!-- BOTTOM TAB BAR -->
+    <nav id="bottomNavBar" class="fixed bottom-0 left-0 right-0 w-full md:max-w-[460px] md:mx-auto bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex items-center justify-around z-30">
+      <button id="navBtnHome" type="button" onclick="switchPersonalTab('home')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-emerald-700 font-bold text-[9px]">
+        <i data-lucide="home" class="w-4 h-4"></i><span class="truncate">Absen</span>
+      </button>
+      <button id="navBtnCuti" type="button" onclick="switchPersonalTab('cuti')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="calendar-off" class="w-4 h-4"></i><span class="truncate">Cuti/Izin</span>
+      </button>
+      <button id="navBtnPinjaman" type="button" onclick="switchPersonalTab('pinjaman')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="wallet" class="w-4 h-4"></i><span class="truncate">Pinjaman</span>
+      </button>
+      <button id="navBtnScanlog" type="button" onclick="switchPersonalTab('scanlog')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="clock" class="w-4 h-4"></i><span class="truncate">Scanlog</span>
+      </button>
+      <button id="navBtnApproval" type="button" onclick="switchPersonalTab('approval')" class="hidden flex-1 min-w-0 relative flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="check-square" class="w-4 h-4"></i><span class="truncate">Approval</span>
+        <span id="navApprovalBadge" class="hidden absolute -top-0.5 right-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-extrabold">0</span>
+      </button>
+      <button id="navBtnProfil" type="button" onclick="switchPersonalTab('profil')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="user" class="w-4 h-4"></i><span class="truncate">Slip/Profil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL PENGAJUAN PINJAMAN MOBILE -->
+  <div id="mobilePinjamanModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="bg-white w-full md:max-w-[460px] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-emerald-950 text-white">
+        <h3 class="font-extrabold text-sm">Ajukan Pinjaman Karyawan</h3>
+        <button type="button" onclick="closeMobilePinjamanModal()" class="p-1 text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitMobilePinjamanForm(event)" class="p-3.5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Jumlah Pinjaman (Rp) *</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2 text-slate-400 font-bold">Rp</span>
+            <input id="mPinjJumlah" type="text" inputmode="numeric" required placeholder="2.000.000"
+              oninput="formatPinjamanRibuanInput(this); updateMobilePinjamanPreview();"
+              class="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2 font-mono font-bold text-slate-800 text-right">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tenor (Bulan) *</label>
+            <input id="mPinjTenor" type="number" min="1" max="60" value="6" required
+              oninput="updateMobilePinjamanPreview()"
+              class="w-full border border-slate-200 rounded-xl px-3 py-2 font-mono text-center font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Mulai Potong Gaji</label>
+            <input id="mPinjBulanMulai" type="month" class="w-full border border-slate-200 rounded-xl px-2 py-2 text-[11px] font-mono">
+          </div>
+        </div>
+        <div id="mPinjCicilanBox" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold text-[11px]">
+          Estimasi potongan gaji per bulan: Rp 0
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Keperluan / Alasan Pinjaman *</label>
+          <textarea id="mPinjKeperluan" rows="2" required placeholder="Tuliskan keperluan pinjaman dengan jelas..." class="w-full border border-slate-200 rounded-xl px-2.5 py-2"></textarea>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10.5px] text-amber-900">
+          Pengajuan akan diproses berjenjang: <strong>Atasan Langsung</strong> &rarr; <strong>Kabag SDM</strong> &rarr; <strong>Bagian Keuangan</strong>.
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="closeMobilePinjamanModal()" class="py-2.5 border border-slate-300 rounded-xl font-semibold text-slate-600">Batal</button>
+          <button type="submit" class="py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold rounded-xl">Kirim Pengajuan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PENGAJUAN CUTI MOBILE -->
+  <div id="mobileCutiModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="bg-white w-full md:max-w-[460px] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="p-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm text-slate-800">Ajukan Cuti / Perizinan</h3>
+        <button type="button" onclick="closeMobileCutiModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitMobileCutiForm(event)" class="p-3.5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Jenis Cuti / Izin *</label>
+          <select id="mCutiJenis" onchange="updateMobileCutiDays()" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 bg-white">
+            <option value="Cuti Tahunan">Cuti Tahunan</option>
+            <option value="Izin Sakit (Surat Dokter)">Izin Sakit (Surat Dokter)</option>
+            <option value="Izin Terlambat / Datang Siang">Izin Terlambat / Datang Siang</option>
+            <option value="Izin Pulang Cepat">Izin Pulang Cepat</option>
+            <option value="Izin Dinas Luar / Tugas Luar">Izin Dinas Luar / Tugas Luar</option>
+            <option value="Izin Urusan Keluarga Penting">Izin Urusan Keluarga Penting</option>
+            <option value="Cuti Melahirkan">Cuti Melahirkan</option>
+            <option value="Cuti Ibadah Umroh / Haji">Cuti Ibadah Umroh / Haji</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="min-w-0">
+            <label class="block font-bold text-slate-700 mb-1">Tgl Mulai *</label>
+            <input id="mCutiMulai" type="date" required onchange="updateMobileCutiDays()" class="w-full border border-slate-200 rounded-xl px-2 py-2 text-[11px]">
+          </div>
+          <div class="min-w-0">
+            <label class="block font-bold text-slate-700 mb-1">Tgl Selesai *</label>
+            <input id="mCutiSelesai" type="date" required onchange="updateMobileCutiDays()" class="w-full border border-slate-200 rounded-xl px-2 py-2 text-[11px]">
+          </div>
+        </div>
+        <div id="mCutiDurasiBox" class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 font-semibold text-[11px]">
+          Menghitung hari kerja efektif...
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Alasan / Keterangan *</label>
+          <textarea id="mCutiAlasan" rows="2" required placeholder="Tuliskan alasan singkat dan jelas..." class="w-full border border-slate-200 rounded-xl px-2.5 py-2"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Foto Bukti / Surat Dokter (Opsional)</label>
+          <input id="mCutiBuktiInput" type="file" accept="image/*,.pdf" onchange="handleMobileCutiBuktiChange(event)" class="w-full border border-slate-200 rounded-xl p-2 text-[11px] bg-slate-50">
+          <input id="mCutiBuktiData" type="hidden">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-extrabold rounded-xl shadow-md">Kirim Pengajuan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KOTAK NOTIFIKASI -->
+  <div id="notifInboxModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="bg-white w-full md:max-w-[460px] max-h-[86vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="p-3.5 bg-emerald-950 text-white flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-300"></i>
+          <h3 class="font-extrabold text-sm">Notifikasi Pesan</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="markAllNotifsReadUI()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-100">Tandai Dibaca</button>
+          <button type="button" onclick="closeNotifInboxModal()" class="p-1 text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+        <span id="notifPermStatusText" class="text-slate-600 font-semibold">Suara &amp; Getar Aktif</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btnEnableBrowserNotif" type="button" onclick="requestBrowserNotifPermission()" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[10px]">Aktifkan Notif HP</button>
+          <button type="button" onclick="testNotifRingVibrate()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-[10px]">Tes Dering</button>
+        </div>
+      </div>
+      <div id="notifInboxList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs bg-slate-50/50"></div>
+    </div>
+  </div>
+
+  <!-- MODAL SCAN WAJAH LIVE -->
+  <div id="faceScanModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="bg-white w-full md:max-w-[420px] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-3.5 bg-emerald-950 text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-face" class="w-5 h-5 text-amber-300"></i>
+          <div>
+            <h3 id="faceScanModalTitle" class="font-extrabold text-sm leading-tight">Scan Wajah Live</h3>
+            <p class="text-[10px] text-emerald-200">Pencocokan langsung dengan rekaman wajah pegawai</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeFaceScanModal()" class="p-1 text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-center">
+        <div class="relative mx-auto w-56 h-56 rounded-full overflow-hidden border-4 border-emerald-500 bg-slate-900 shadow-inner">
+          <video id="faceScanVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+          <div id="faceScanPulseRing" class="pointer-events-none absolute inset-2 rounded-full border-2 border-dashed border-amber-300/80 animate-pulse"></div>
+        </div>
+        <div id="faceScanStatusBox" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+          Menyiapkan kamera &amp; deteksi wajah...
+        </div>
+        <div class="text-[10px] text-slate-400">Pastikan wajah terlihat jelas, pencahayaan cukup, dan lepas masker/kacamata gelap.</div>
+        <button type="button" onclick="closeFaceScanModal()" class="w-full py-2.5 border border-slate-300 rounded-xl font-bold text-slate-600 text-xs hover:bg-slate-50">
+          Batal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL SLIP GAJI -->
+  <div id="slipDetailModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-3">
+    <div class="bg-white w-full md:max-w-[460px] max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden">
+      <div class="p-3.5 bg-emerald-950 text-white flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-sm">Detail Slip Gaji Elektronik</h3>
+        <button type="button" onclick="closeSlipDetailModal()" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="printSlipModalArea" class="p-4 text-xs space-y-2.5 overflow-y-auto"></div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+        <button type="button" onclick="window.print()" class="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs">Cetak / Simpan PDF</button>
+        <button type="button" onclick="closeSlipDetailModal()" class="px-3.5 py-2.5 border border-slate-300 rounded-xl font-bold text-slate-600 text-xs">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz2OfBJ_YiKvs4wvg-r3xZDAhUQoYu5NskYTCwOg_9Qub8d4NtyKVnfvf0xQqY4gezMtA/exec';
+    const isGasPersonal = (typeof google !== 'undefined' && google.script && google.script.run);
+    const useRemoteApi = !isGasPersonal && !!GAS_API_URL;
+    const isLiveBackend = isGasPersonal || useRemoteApi;
+    const STORAGE_SESSION_KEY = 'ALQALAM_HRIS_PERSONAL_SESSION';
+    const STORAGE_DEMO_DB_KEY = 'ALQALAM_HRIS_PERSONAL_DEMO_DB';
+    const STORAGE_ALERTED_NOTIF_KEY = 'ALQALAM_HRIS_ALERTED_NOTIFS';
+    const STORAGE_DEVICE_ID_KEY = 'ALQALAM_HRIS_DEVICE_ID';
+    const STORAGE_DASH_CACHE_PREFIX = 'ALQALAM_DASH_CACHE_';
+    const STORAGE_OUTBOX_KEY = 'ALQALAM_OUTBOX_QUEUE';
+    let currentDeviceId = '';
+    let outboxSyncInFlight = false;
+    let outboxRetryTimer = null;
+    let lastNotifPollAt = 0;
+
+    function openDeviceIdb() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open('ALQALAM_HRIS_META_DB', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function idbGetVal(key) {
+      try {
+        const db = await openDeviceIdb();
+        if (!db) return null;
+        return await new Promise(resolve => {
+          const tx = db.transaction('kv', 'readonly');
+          const r = tx.objectStore('kv').get(key);
+          r.onsuccess = () => resolve(r.result || null);
+          r.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    async function idbSetVal(key, val) {
+      try {
+        const db = await openDeviceIdb();
+        if (!db) return;
+        await new Promise(resolve => {
+          const tx = db.transaction('kv', 'readwrite');
+          if (val === null || val === undefined) tx.objectStore('kv').delete(key);
+          else tx.objectStore('kv').put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (e) {}
+    }
+
+    async function ensurePersistentDeviceId() {
+      if (currentDeviceId) return currentDeviceId;
+      let devId = '';
+      try { devId = localStorage.getItem(STORAGE_DEVICE_ID_KEY) || ''; } catch (e) {}
+      if (!devId) {
+        const fromIdb = await idbGetVal(STORAGE_DEVICE_ID_KEY);
+        if (fromIdb) devId = String(fromIdb);
+      }
+      if (!devId) {
+        const rnd = (window.crypto && window.crypto.getRandomValues)
+          ? Array.from(window.crypto.getRandomValues(new Uint8Array(8))).map(b => b.toString(16).padStart(2, '0')).join('')
+          : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+        devId = 'DEV-' + rnd.toUpperCase();
+      }
+      currentDeviceId = devId;
+      try { localStorage.setItem(STORAGE_DEVICE_ID_KEY, devId); } catch (e) {}
+      await idbSetVal(STORAGE_DEVICE_ID_KEY, devId);
+      return devId;
+    }
+
+    const getPersistentDeviceId = ensurePersistentDeviceId;
+
+    async function persistSessionBackup(userObj, rememberFlag) {
+      if (!userObj) {
+        try { localStorage.removeItem(STORAGE_SESSION_KEY); } catch (e) {}
+        await idbSetVal(STORAGE_SESSION_KEY, null);
+        return;
+      }
+      const isEmp = !isAdminSession(userObj);
+      if (rememberFlag || isEmp) {
+        try { localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(userObj)); } catch (e) {}
+        await idbSetVal(STORAGE_SESSION_KEY, JSON.stringify(userObj));
+      }
+    }
+
+    function isAdminSession(u) {
+      const target = u || pSessionUser;
+      if (!target) return false;
+      return String(target.Role_ID || '').toUpperCase() === 'ROLE-ADMIN' || String(target.Username || '').toLowerCase() === 'admin' || !!target.isAdmin;
+    }
+
+    function canSelfServiceSession() {
+      if (!pSessionUser) return false;
+      if (pState && typeof pState.canSelfService === 'boolean') return pState.canSelfService;
+      if (typeof pSessionUser.canSelfService === 'boolean') return pSessionUser.canSelfService;
+      return !isAdminSession(pSessionUser);
+    }
+
+    let notifPollTimer = null;
+    let floatingNotifTimer = null;
+    let currentFloatingNotif = null;
+    let sharedAudioCtx = null;
+
+    function unlockNotificationAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!sharedAudioCtx) sharedAudioCtx = new AC();
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+      } catch (e) { return null; }
+    }
+
+    function playNotificationChime() {
+      try {
+        const ctx = unlockNotificationAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.24);
+        });
+      } catch (e) {}
+    }
+
+    function triggerNotifRingAndVibrate() {
+      playNotificationChime();
+      try {
+        if (navigator.vibrate) navigator.vibrate([140, 60, 140]);
+      } catch (e) {}
+    }
+
+    function updateNotifBellBadgeUI() {
+      const list = pState?.notifications || [];
+      const unread = list.filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+      const badge = document.getElementById('notifHeaderBadge');
+      if (badge) {
+        if (unread > 0) {
+          badge.innerText = unread > 99 ? '99+' : String(unread);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+      renderNotifInboxList();
+    }
+
+    function updateNotifPermissionStatusUI() {
+      const txtEl = document.getElementById('notifPermStatusText');
+      const btnEl = document.getElementById('btnEnableBrowserNotif');
+      if (!txtEl) return;
+      if (typeof Notification === 'undefined') {
+        txtEl.innerText = 'Suara & Getar In-App Aktif';
+        btnEl?.classList.add('hidden');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        txtEl.innerText = 'Notifikasi HP, Suara & Getar Aktif';
+        btnEl?.classList.add('hidden');
+      } else if (Notification.permission === 'denied') {
+        txtEl.innerText = 'Notif browser diblokir • Pakai In-App Alert';
+        btnEl?.classList.add('hidden');
+      } else {
+        txtEl.innerText = 'Suara & Getar Aktif • Aktifkan Notif HP?';
+        btnEl?.classList.remove('hidden');
+      }
+    }
+
+    function renderNotifInboxList() {
+      const box = document.getElementById('notifInboxList');
+      if (!box) return;
+      const list = pState?.notifications || [];
+      box.innerHTML = list.length ? list.map((n, idx) => {
+        const unread = String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca';
+        return `
+          <div onclick="openNotificationTargetByIndex(${idx})" class="p-3 rounded-2xl border cursor-pointer transition ${unread ? 'bg-emerald-50 border-emerald-300 shadow-sm' : 'bg-white border-slate-200 opacity-85'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-extrabold text-slate-800 text-xs">${n.Judul || 'Notifikasi'}</div>
+              ${unread ? '<span class="shrink-0 w-2 h-2 rounded-full bg-rose-600 mt-1"></span>' : ''}
+            </div>
+            <div class="text-[11px] text-slate-600 mt-0.5 break-words">${n.Pesan || '-'}</div>
+            <div class="text-[10px] text-slate-400 mt-1">${n.Created_At || ''}</div>
+          </div>
+        `;
+      }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada notifikasi.</div>`;
+    }
+
+    function openNotificationTargetByIndex(idx) {
+      const n = (pState?.notifications || [])[idx];
+      closeNotifInboxModal();
+      if (n) openNotificationTarget(n);
+    }
+
+    function openNotifInboxModal() {
+      unlockNotificationAudio();
+      updateNotifPermissionStatusUI();
+      renderNotifInboxList();
+      document.getElementById('notifInboxModal')?.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeNotifInboxModal() {
+      document.getElementById('notifInboxModal')?.classList.add('hidden');
+    }
+
+    async function requestBrowserNotifPermission() {
+      unlockNotificationAudio();
+      if (typeof Notification === 'undefined') {
+        Swal.fire('Info', 'Browser ini tidak mendukung Web Notification.', 'info');
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifPermissionStatusUI();
+        if (perm === 'granted') {
+          triggerNotifRingAndVibrate();
+          new Notification('HRIS Personal Al Qalam', { body: 'Notifikasi HRIS Personal berhasil diaktifkan.' });
+        }
+      } catch (e) {}
+    }
+
+    function testNotifRingVibrate() {
+      unlockNotificationAudio();
+      triggerNotifRingAndVibrate();
+      showFloatingNotifBanner({ Judul: 'Tes Notifikasi HRIS Personal', Pesan: 'Suara dering & getar perangkat berfungsi dengan baik.' });
+    }
+
+    function showFloatingNotifBanner(n) {
+      currentFloatingNotif = n || null;
+      const banner = document.getElementById('floatingNotifBanner');
+      if (!banner) return;
+      const tEl = document.getElementById('floatingNotifTitle');
+      const bEl = document.getElementById('floatingNotifBody');
+      if (tEl) tEl.innerText = n?.Judul || 'Notifikasi Baru';
+      if (bEl) bEl.innerText = n?.Pesan || '-';
+      banner.classList.remove('hidden');
+      if (floatingNotifTimer) clearTimeout(floatingNotifTimer);
+      floatingNotifTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 6500);
+    }
+
+    function hideFloatingNotifBanner(ev) {
+      if (ev) ev.stopPropagation();
+      document.getElementById('floatingNotifBanner')?.classList.add('hidden');
+    }
+
+    function handleFloatingNotifClick() {
+      const target = currentFloatingNotif;
+      hideFloatingNotifBanner();
+      if (target) openNotificationTarget(target);
+    }
+
+    function alertIncomingNotifications(list) {
+      const items = (list || []).filter(n => n && n.ID_Notif && String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca');
+      if (!items.length) return;
+      let alerted = [];
+      try {
+        alerted = JSON.parse(localStorage.getItem(STORAGE_ALERTED_NOTIF_KEY) || '[]');
+        if (!Array.isArray(alerted)) alerted = [];
+      } catch (e) { alerted = []; }
+      const fresh = items.filter(n => !alerted.includes(n.ID_Notif));
+      if (!fresh.length) return;
+      fresh.forEach(n => alerted.push(n.ID_Notif));
+      try {
+        localStorage.setItem(STORAGE_ALERTED_NOTIF_KEY, JSON.stringify(alerted.slice(-120)));
+      } catch (e) {}
+      const latest = fresh[0];
+      triggerNotifRingAndVibrate();
+      showFloatingNotifBanner(latest);
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification(latest.Judul || 'HRIS Personal Al Qalam', { body: latest.Pesan || '' });
+        }
+      } catch (e) {}
+    }
+
+    function openNotificationTarget(n) {
+      if (n && n.ID_Notif && String(n.Status_Baca || '').toLowerCase() !== 'dibaca') {
+        n.Status_Baca = 'Dibaca';
+        updateNotifBellBadgeUI();
+        if (isLiveBackend) {
+          if (isGasPersonal) {
+            google.script.run.markPersonalNotificationsRead(pSessionUser, n.ID_Notif);
+          } else {
+            callGasApi({ action: 'readNotif', user: pSessionUser, notifId: n.ID_Notif }).catch(() => {});
+          }
+        }
+      }
+      const tipe = String(n?.Tipe || '');
+      if (tipe === 'approval_cuti') {
+        switchPersonalTab('approval');
+        switchApprovalSub('cuti');
+        refreshPersonalData(false);
+      } else if (tipe === 'approval_presensi' || tipe === 'status_presensi') {
+        switchPersonalTab('scanlog');
+        refreshPersonalData(false);
+      } else if (tipe === 'status_cuti') {
+        switchPersonalTab('cuti');
+        refreshPersonalData(false);
+      } else if (tipe === 'status_presensi') {
+        switchPersonalTab('scanlog');
+        refreshPersonalData(false);
+      } else if (tipe === 'approval_pinjaman') {
+        switchPersonalTab('approval');
+        switchApprovalSub('pinjaman');
+        refreshPersonalData(false);
+      } else if (tipe === 'pinjaman' || tipe === 'status_pinjaman') {
+        switchPersonalTab('pinjaman');
+        refreshPersonalData(false);
+      }
+    }
+
+    function markAllNotifsReadUI() {
+      (pState.notifications || []).forEach(n => { n.Status_Baca = 'Dibaca'; });
+      updateNotifBellBadgeUI();
+      if (isLiveBackend) {
+        if (isGasPersonal) {
+          google.script.run.markPersonalNotificationsRead(pSessionUser, '');
+        } else {
+          callGasApi({ action: 'readNotif', user: pSessionUser, notifId: '' }).catch(() => {});
+        }
+      }
+    }
+
+    async function pollPersonalNotifications() {
+      if (!pSessionUser || !isLiveBackend) return;
+      if (document.hidden || !navigator.onLine) return;
+      lastNotifPollAt = Date.now();
+      const deviceId = await ensurePersistentDeviceId();
+      const onPollDone = (res) => {
+        if (res && res.forceLogout) {
+          logoutPersonal(true);
+          Swal.fire('Sesi Berakhir', res.error || 'Perangkat telah di-reset oleh Admin atau terikat ke HP lain.', 'warning');
+          return;
+        }
+        if (!res || !res.success) return;
+        const prevUnread = (pState.notifications || []).filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+        pState.notifications = res.notifications || [];
+        updateNotifBellBadgeUI();
+        const nextUnread = (pState.notifications || []).filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+        alertIncomingNotifications(pState.notifications);
+        if (nextUnread > prevUnread) {
+          refreshPersonalData(false);
+        }
+      };
+      if (isGasPersonal) {
+        google.script.run.withSuccessHandler(onPollDone).getPersonalNotifications(pSessionUser, deviceId);
+      } else {
+        callGasApi({ action: 'notifications', user: pSessionUser, deviceId: deviceId }).then(onPollDone).catch(() => {});
+      }
+    }
+
+    function startNotifPolling() {
+      stopNotifPolling();
+      const intervalMs = 85000 + Math.floor(Math.random() * 15000);
+      notifPollTimer = setInterval(pollPersonalNotifications, intervalMs);
+    }
+
+    function stopNotifPolling() {
+      if (notifPollTimer) {
+        clearInterval(notifPollTimer);
+        notifPollTimer = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && pSessionUser && (Date.now() - lastNotifPollAt > 30000)) {
+        pollPersonalNotifications();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (pSessionUser) {
+        setTimeout(() => {
+          processOutboxQueue(false);
+          refreshPersonalData(false);
+        }, 1200 + Math.floor(Math.random() * 3500));
+      }
+    });
+
+    async function callGasApi(bodyObj, timeoutMs = 28000) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      let resp;
+      try {
+        resp = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj),
+          redirect: 'follow',
+          signal: ctrl ? ctrl.signal : undefined
+        });
+      } catch (netErr) {
+        if (timer) clearTimeout(timer);
+        const e = new Error(netErr?.name === 'AbortError' ? 'Koneksi ke server melebihi batas waktu.' : 'Tidak dapat terhubung ke server (jaringan/sinyal).');
+        e.isNetworkError = true;
+        throw e;
+      }
+      if (timer) clearTimeout(timer);
+      if (!resp.ok) {
+        const e = new Error('Server sibuk (HTTP ' + resp.status + ').');
+        e.isNetworkError = resp.status >= 500 || resp.status === 429;
+        throw e;
+      }
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        const err = new Error('Respons server tidak valid. Pastikan Web App Google Apps Script sudah dideploy dengan akses "Anyone".');
+        err.isNetworkError = true;
+        throw err;
+      }
+    }
+
+    async function sendLiveActionRequest(action, payloadObj) {
+      if (isGasPersonal) {
+        return await new Promise((resolve, reject) => {
+          const r = google.script.run.withSuccessHandler(resolve).withFailureHandler((err) => {
+            const e = err instanceof Error ? err : new Error(err?.message || 'Gagal menghubungi server.');
+            e.isNetworkError = true;
+            reject(e);
+          });
+          if (action === 'checkin') r.submitPersonalCheckInOut(payloadObj);
+          else if (action === 'cuti') r.submitPersonalCuti(payloadObj);
+          else if (action === 'pinjaman') r.submitPersonalPinjaman(payloadObj);
+          else if (action === 'approve') r.approvePersonalRequest(payloadObj);
+          else reject(new Error('Unknown GAS action: ' + action));
+        });
+      }
+      return await callGasApi({ action: action, payload: payloadObj });
+    }
+
+    async function getOutboxQueue() {
+      const list = await idbGetVal(STORAGE_OUTBOX_KEY);
+      return Array.isArray(list) ? list : [];
+    }
+
+    async function saveOutboxQueue(list) {
+      await idbSetVal(STORAGE_OUTBOX_KEY, Array.isArray(list) ? list : []);
+    }
+
+    function applyPendingOutboxOverlayToTodayRec(queueList) {
+      if (!pSessionUser || !pState) return;
+      const uid = String(pSessionUser.ID_User || '');
+      const todayIso = pState.todayStr || formatLocalIsoDate(new Date());
+      const pendingCheckins = (queueList || []).filter(item =>
+        item && item.userId === uid && item.action === 'checkin' && item.queuedDate === todayIso
+      );
+      if (!pendingCheckins.length) return;
+      const base = pState.todayRec ? { ...pState.todayRec } : {
+        ID_Presensi: 'LOCAL-QUEUE',
+        Tanggal: todayIso,
+        ID_Pegawai: pState.pegawai?.ID_Pegawai || pSessionUser.ID_Pegawai || '',
+        Nama_Pegawai: pState.pegawai?.Nama_Lengkap || pSessionUser.Nama_Lengkap || '',
+        Unit_Kerja: pState.pegawai?.Unit_Kerja || '',
+        Jam_Masuk: '-',
+        Jam_Pulang: '-',
+        Status_Kehadiran: 'Hadir',
+        Sumber_Absen: 'HRIS Personal (Antrean HP)',
+        Status_Validasi: 'Menunggu Sync HP'
+      };
+      pendingCheckins.forEach(it => {
+        if (it.payload?.mode === 'in' && (!base.Jam_Masuk || base.Jam_Masuk === '-')) {
+          base.Jam_Masuk = it.queuedHM || '--:--';
+        }
+        if (it.payload?.mode === 'out') {
+          base.Jam_Pulang = it.queuedHM || '--:--';
+        }
+      });
+      base.Sumber_Absen = 'Antrean Lokal HP';
+      base.Status_Validasi = 'Menunggu Sync Server';
+      pState.todayRec = base;
+    }
+
+    async function renderOutboxQueueBanner() {
+      const banner = document.getElementById('outboxSyncBanner');
+      if (!banner) return;
+      const queue = await getOutboxQueue();
+      const uid = String(pSessionUser?.ID_User || '');
+      const mine = queue.filter(it => it && it.userId === uid);
+      if (!mine.length) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const titleEl = document.getElementById('outboxSyncTitle');
+      const subEl = document.getElementById('outboxSyncSub');
+      const btnEl = document.getElementById('btnSyncOutboxNow');
+      if (titleEl) titleEl.innerText = `${mine.length} Data Tersimpan Aman di HP`;
+      if (subEl) {
+        subEl.innerText = outboxSyncInFlight
+          ? 'Sedang mengirim antrean bertahap ke server...'
+          : (navigator.onLine ? 'Menunggu giliran sinkronisasi bertahap ke server.' : 'Perangkat sedang offline. Akan otomatis terkirim saat online.');
+      }
+      if (btnEl) {
+        btnEl.disabled = outboxSyncInFlight;
+        btnEl.innerText = outboxSyncInFlight ? 'Mengirim...' : 'Kirim';
+      }
+      banner.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function scheduleOutboxRetry(attemptCount) {
+      if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
+      const isInitial = !attemptCount || Number(attemptCount) === 0;
+      const delayMs = isInitial
+        ? (2000 + Math.floor(Math.random() * 23000))
+        : (Math.min(90000, 5000 * Math.pow(1.6, Number(attemptCount) || 1)) + Math.floor(Math.random() * 12000));
+      outboxRetryTimer = setTimeout(() => {
+        if (pSessionUser && navigator.onLine) processOutboxQueue(false);
+      }, delayMs);
+    }
+
+    async function enqueueOutboxItem(action, payloadObj, label) {
+      const queue = await getOutboxQueue();
+      const now = new Date();
+      const txId = payloadObj.clientTxId || ('TX-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+      payloadObj.clientTxId = txId;
+      payloadObj.clientTimestamp = payloadObj.clientTimestamp || now.toISOString();
+      payloadObj.isOfflineQueued = true;
+      const hhmm = now.toTimeString().slice(0, 5);
+      const ymd = formatLocalIsoDate(now);
+      queue.push({
+        txId: txId,
+        userId: String(pSessionUser?.ID_User || ''),
+        action: action,
+        label: label || action,
+        payload: payloadObj,
+        queuedAt: now.toISOString(),
+        queuedHM: hhmm,
+        queuedDate: ymd,
+        attempts: 0
+      });
+      await saveOutboxQueue(queue);
+      applyPendingOutboxOverlayToTodayRec(queue);
+      renderTodayAttendanceCard();
+      await renderOutboxQueueBanner();
+      scheduleOutboxRetry(0);
+    }
+
+    async function processOutboxQueue(isManual) {
+      if (outboxSyncInFlight || !pSessionUser || !isLiveBackend) return false;
+      if (!navigator.onLine) {
+        await renderOutboxQueueBanner();
+        if (isManual) Swal.fire('Sedang Offline', 'Perangkat belum terhubung internet. Data tetap aman tersimpan di HP.', 'info');
+        return false;
+      }
+      const uid = String(pSessionUser.ID_User || '');
+      let queue = await getOutboxQueue();
+      const myItems = queue.filter(it => it && it.userId === uid);
+      if (!myItems.length) {
+        await renderOutboxQueueBanner();
+        return true;
+      }
+
+      outboxSyncInFlight = true;
+      await renderOutboxQueueBanner();
+      let sentCount = 0;
+      let maxAttempt = 0;
+
+      try {
+        for (const item of myItems) {
+          try {
+            const payloadToSend = { ...item.payload, isOfflineQueued: true, clientTxId: item.txId, clientTimestamp: item.queuedAt };
+            const res = await sendLiveActionRequest(item.action, payloadToSend);
+            if (res && res.forceLogout) {
+              outboxSyncInFlight = false;
+              await logoutPersonal(true);
+              Swal.fire('Sesi Berakhir', res.error || 'Perangkat di-reset Admin.', 'warning');
+              return false;
+            }
+            if (res && res.success) {
+              queue = (await getOutboxQueue()).filter(q => q.txId !== item.txId);
+              await saveOutboxQueue(queue);
+              sentCount++;
+              await new Promise(r => setTimeout(r, 400 + Math.floor(Math.random() * 800)));
+            } else if (res && res.retryable) {
+              queue = await getOutboxQueue();
+              const target = queue.find(q => q.txId === item.txId);
+              if (target) {
+                target.attempts = (target.attempts || 0) + 1;
+                maxAttempt = Math.max(maxAttempt, target.attempts);
+                target.lastError = res.error || 'Server sibuk';
+                await saveOutboxQueue(queue);
+              }
+            } else {
+              queue = (await getOutboxQueue()).filter(q => q.txId !== item.txId);
+              await saveOutboxQueue(queue);
+              Swal.fire('Antrean Ditolak Server', `${item.label}: ${res?.error || 'Ditolak oleh aturan server.'}`, 'warning');
+            }
+          } catch (netErr) {
+            queue = await getOutboxQueue();
+            const target = queue.find(q => q.txId === item.txId);
+            if (target) {
+              target.attempts = (target.attempts || 0) + 1;
+              maxAttempt = Math.max(maxAttempt, target.attempts);
+              target.lastError = netErr?.message || 'Koneksi terputus';
+              await saveOutboxQueue(queue);
+            }
+            break;
+          }
+        }
+      } finally {
+        outboxSyncInFlight = false;
+        await renderOutboxQueueBanner();
+      }
+
+      const remaining = (await getOutboxQueue()).filter(it => it && it.userId === uid);
+      if (remaining.length > 0) {
+        scheduleOutboxRetry(maxAttempt);
+      }
+      if (sentCount > 0) {
+        refreshPersonalData(false);
+        if (isManual) {
+          Swal.fire({ icon: 'success', title: `${sentCount} Data Tersinkron`, timer: 1400, showConfirmButton: false });
+        }
+      } else if (isManual && remaining.length > 0) {
+        Swal.fire('Masih Menunggu Antrean', 'Server masih padat atau jaringan belum stabil. Data tetap aman dan akan dikirim ulang otomatis.', 'info');
+      }
+      return remaining.length === 0;
+    }
+
+    let pSessionUser = null;
+    let pState = {
+      pegawai: null,
+      activeRole: null,
+      hariLibur: [],
+      mobileSettings: { defaultRadiusMeter: 150, unitCoordinates: [] },
+      todayStr: new Date().toISOString().split('T')[0],
+      todayRec: null,
+      presensi: [],
+      cuti: [],
+      pinjaman: [],
+      penggajian: [],
+      kontrak: [],
+      dokumen: [],
+      notifications: [],
+      canApprove: false,
+      isKabagSdm: false,
+      approvalCuti: [],
+      approvalPresensi: [],
+      approvalPinjaman: []
+    };
+    let activeTab = 'home';
+    let activeApprovalSub = 'cuti';
+    let currentGps = null;
+    let currentSelfieData = '';
+
+    function formatNominalPersonal(num) {
+      const n = Math.round(Number(num) || 0);
+      return n.toLocaleString('id-ID');
+    }
+
+    async function sha256HexClient(text) {
+      if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return String(text || '');
+    }
+
+    function registerPwaManifest() {
+      try {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function getSeedDemoPersonalDB() {
+      const today = formatLocalIsoDate(new Date());
+      const month = today.slice(0, 7);
+      return {
+        users: [
+          { ID_User: 'USR-01', Username: 'admin', PasswordPlain: 'admin123', Nama_Lengkap: 'Administrator Yayasan', Role_ID: 'ROLE-ADMIN', Unit_Akses: 'Semua Unit', ID_Pegawai: 'PEG-001' },
+          { ID_User: 'USR-02', Username: 'kepsek_sd', PasswordPlain: 'alqalam123', Nama_Lengkap: 'Joko Sugiyarto', Role_ID: 'ROLE-KEPSEK', Unit_Akses: 'SDIT Al Qalam', ID_Pegawai: 'PEG-001' },
+          { ID_User: 'USR-03', Username: 'guru_demo', PasswordPlain: '123456', Nama_Lengkap: 'Nur Komalasari', Role_ID: 'ROLE-GURU', Unit_Akses: 'SDIT Al Qalam', ID_Pegawai: 'PEG-002' }
+        ],
+        pegawai: [
+          { ID_Pegawai: 'PEG-001', NIP: '20020610001', NIK: '3276013110710008', Nama_Lengkap: 'Joko Sugiyarto', Gelar: 'S.Pd.', Unit_Kerja: 'SDIT Al Qalam', Jabatan: 'Kepala Sekolah', Status_Kepegawaian: 'Pegawai Tetap (PKWTT / GTY / PTY)', TMT: '2002-06-03', Pendidikan_Terakhir: 'S1', Golongan_Upah: 'Golongan IV', Email: 'joko.sugiyarto@alqalam.sch.id', No_HP_WA: '081234567890', Nama_Bank: 'BSI', No_Rekening: '7012345678', Role_Absensi: 'ROL-SEKOLAH' },
+          { ID_Pegawai: 'PEG-002', NIP: '20010620001', NIK: '3276055408770001', Nama_Lengkap: 'Nur Komalasari', Gelar: 'S.Pd.', Unit_Kerja: 'SDIT Al Qalam', Jabatan: 'Wakil Kepsek Kurikulum', Status_Kepegawaian: 'Pegawai Tetap (PKWTT / GTY / PTY)', TMT: '2001-06-18', Pendidikan_Terakhir: 'S1', Golongan_Upah: 'Golongan III', Email: 'nur.komalasari@alqalam.sch.id', No_HP_WA: '081298765432', Nama_Bank: 'BSI', No_Rekening: '7098765432', Role_Absensi: 'ROL-SEKOLAH' }
+        ],
+        activeRole: { id: 'ROL-SEKOLAH', namaRole: 'Guru & Tendik Sekolah (SDIT / SMPIT / TKIT)', jamMasuk: '07:00', jamPulang: '15:30', toleransiMenit: 5, hariKerja: [1, 2, 3, 4, 5] },
+        hariLibur: [],
+        mobileSettings: {
+          defaultRadiusMeter: 150, requireSelfie: false, requireStrictGps: false, outsideRadiusPolicy: 'approval',
+          unitCoordinates: [{ unit: 'SDIT Al Qalam', lat: -6.4182, lng: 106.8271, radiusMeter: 150 }]
+        },
+        presensi: [
+          { ID_Presensi: 'PRS-D1', ID_Pegawai: 'PEG-001', Nama_Pegawai: 'Joko Sugiyarto', Unit_Kerja: 'SDIT Al Qalam', Tanggal: `${month}-02`, Jam_Masuk: '06:52', Jam_Pulang: '15:40', Status_Kehadiran: 'Hadir', Menit_Selisih: 0, Role_Jam_Kerja: 'Unit Sekolah (SDIT / SMPIT)', Keterangan: 'Dalam radius GPS', Sumber_Absen: 'Gabungan Finger+App', Koordinat_GPS: '-6.418200,106.827100', Jarak_Meter: 22, Status_Validasi: 'Valid' },
+          { ID_Presensi: 'PRS-D2', ID_Pegawai: 'PEG-002', Nama_Pegawai: 'Nur Komalasari', Unit_Kerja: 'SDIT Al Qalam', Tanggal: today, Jam_Masuk: '07:12', Jam_Pulang: '-', Status_Kehadiran: 'Telat (1-15 mnt)', Menit_Selisih: 12, Role_Jam_Kerja: 'Unit Sekolah (SDIT / SMPIT)', Keterangan: 'Luar radius 420m', Sumber_Absen: 'HRIS Personal (HP)', Koordinat_GPS: '-6.421000,106.830000', Jarak_Meter: 420, Status_Validasi: 'Valid' }
+        ],
+        cuti: [
+          { ID_Cuti: 'CUT-901', ID_Pegawai: 'PEG-002', Nama_Pegawai: 'Nur Komalasari', Unit_Kerja: 'SDIT Al Qalam', Jenis_Cuti: 'Izin Dinas Luar / Tugas Luar', Tgl_Mulai: `${month}-10`, Tgl_Selesai: `${month}-10`, Jumlah_Hari: 1, Alasan: 'Rapat Koordinasi Kurikulum Dinas Pendidikan', Status_Approval: 'Menunggu Persetujuan', Tgl_Pengajuan: today, Link_Bukti: '' }
+        ],
+        pinjaman: [
+          { ID_Pinjaman: 'PIN-DEMO01', Tgl_Pengajuan: today, ID_Pegawai: 'PEG-002', Nama_Pegawai: 'Nur Komalasari', Unit_Kerja: 'SDIT Al Qalam', Jumlah_Pinjaman: 3000000, Tenor_Bulan: 6, Cicilan_Per_Bulan: 500000, Total_Terbayar: 1000000, Sisa_Pinjaman: 2000000, Cicilan_Terbayar: 2, Bulan_Mulai_Potong: month, Keperluan: 'Biaya Pendidikan Anak', Status_Pinjaman: 'Aktif', Approved_Atasan_By: 'Joko Sugiyarto', Approved_SDM_By: 'Kabag SDM', Approved_Keu_By: 'Bagian Keuangan', Riwayat_Cicilan_JSON: '[{"tanggal":"2026-10-28","bulan":"2026-10","nominal":500000,"sumber":"Payroll"},{"tanggal":"2026-11-28","bulan":"2026-11","nominal":500000,"sumber":"Payroll"}]' }
+        ],
+        penggajian: [
+          { ID_Slip: 'SLP-261101', Periode_Bulan: 'November 2026', ID_Pegawai: 'PEG-001', Nama_Pegawai: 'Joko Sugiyarto', Unit_Kerja: 'SDIT Al Qalam', Gaji_Pokok: 6600000, Tunjangan_Jabatan: 1900000, Tunjangan_JP: 0, Uang_Makan_Transport: 770000, Potongan_BPJS: 340000, Potongan_Lain: 0, Total_Gaji_Bersih: 8930000, Status_Transfer: 'Sudah Ditransfer', Catatan_Dasar: 'S1 / D4 (Golongan IV) | MK 24th' },
+          { ID_Slip: 'SLP-261102', Periode_Bulan: 'November 2026', ID_Pegawai: 'PEG-002', Nama_Pegawai: 'Nur Komalasari', Unit_Kerja: 'SDIT Al Qalam', Gaji_Pokok: 6150000, Tunjangan_Jabatan: 950000, Tunjangan_JP: 0, Uang_Makan_Transport: 770000, Potongan_BPJS: 284000, Potongan_Lain: 0, Total_Gaji_Bersih: 7586000, Status_Transfer: 'Sudah Ditransfer', Catatan_Dasar: 'S1 / D4 (Golongan III) | MK 25th' }
+        ],
+        kontrak: [
+          { ID_Pegawai: 'PEG-001', Jenis_Perjanjian: 'SK Pengangkatan GTY', No_Kontrak: '001/SK-YIQ/VI/2002', Tgl_Mulai: '2002-06-03', Tgl_Selesai: '-', Status_Kontrak: 'Aktif Tetap' }
+        ],
+        dokumen: [
+          { ID_Pegawai: 'PEG-001', Jenis_Dokumen: 'SK Pengangkatan GTY', No_Dokumen: '001/SK-YIQ/VI/2002', Tgl_Terbit: '2002-06-03', Tgl_Kadaluarsa: '2031-10-31', Status_Dokumen: 'Aman / Berlaku' }
+        ]
+      };
+    }
+
+    function getDemoDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DEMO_DB_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const seed = getSeedDemoPersonalDB();
+      localStorage.setItem(STORAGE_DEMO_DB_KEY, JSON.stringify(seed));
+      return seed;
+    }
+
+    function saveDemoDB(db) {
+      localStorage.setItem(STORAGE_DEMO_DB_KEY, JSON.stringify(db));
+    }
+
+    function applyGasMobileViewportFix() {
+      try {
+        const isTouchPhone = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(window.screen.width || 9999, window.screen.height || 9999) < 1200;
+        if (!isTouchPhone) {
+          document.body.classList.remove('gas-mobile-fix');
+          document.documentElement.style.removeProperty('--gas-mobile-w');
+          return;
+        }
+        const dpr = window.devicePixelRatio || 1;
+        let sw = window.screen.width || 0;
+        if (sw > 600 && dpr > 1.5 && (sw / dpr) <= 520) {
+          sw = Math.round(sw / dpr);
+        }
+        const iw = window.innerWidth || document.documentElement.clientWidth || 0;
+        if (sw >= 280 && sw <= 540 && iw > sw + 20) {
+          document.documentElement.style.setProperty('--gas-mobile-w', sw + 'px');
+          document.body.classList.add('gas-mobile-fix');
+          window.scrollTo(0, window.scrollY || 0);
+        } else {
+          document.body.classList.remove('gas-mobile-fix');
+          document.documentElement.style.removeProperty('--gas-mobile-w');
+        }
+      } catch (e) {}
+    }
+
+    async function initPersonalApp() {
+      applyGasMobileViewportFix();
+      window.addEventListener('resize', applyGasMobileViewportFix);
+      window.addEventListener('orientationchange', () => setTimeout(applyGasMobileViewportFix, 120));
+      registerPwaManifest();
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      await ensurePersistentDeviceId();
+      const badge = document.getElementById('modeEnvBadge');
+      const demoBox = document.getElementById('demoQuickLoginBox');
+      if (isLiveBackend) {
+        if (badge) badge.innerText = 'Al Qalam Live';
+      } else {
+        if (badge) badge.innerText = 'Mode Lokal / Demo';
+        if (demoBox) demoBox.classList.remove('hidden');
+      }
+
+      try {
+        let savedSession = localStorage.getItem(STORAGE_SESSION_KEY);
+        if (!savedSession) {
+          savedSession = await idbGetVal(STORAGE_SESSION_KEY);
+          if (savedSession) {
+            try { localStorage.setItem(STORAGE_SESSION_KEY, savedSession); } catch (e) {}
+          }
+        }
+        if (savedSession) {
+          pSessionUser = JSON.parse(savedSession);
+          if (pSessionUser && pSessionUser.ID_User) {
+            enterAppShell();
+            return;
+          }
+        }
+      } catch (e) {}
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('liveClock');
+      const dateEl = document.getElementById('homeTodayDate');
+      if (clockEl) {
+        clockEl.innerText = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
+      }
+      if (dateEl) {
+        dateEl.innerText = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      }
+    }
+
+    function quickDemoLogin(uname, pw) {
+      document.getElementById('loginUsername').value = uname;
+      document.getElementById('loginPassword').value = pw;
+      handlePersonalLogin(new Event('submit'));
+    }
+
+    async function handlePersonalLogin(e) {
+      e.preventDefault();
+      unlockNotificationAudio();
+      const uname = document.getElementById('loginUsername').value.trim();
+      const pw = document.getElementById('loginPassword').value;
+      const remember = !!document.getElementById('loginRememberMe')?.checked;
+      const pwHash = await sha256HexClient(pw);
+      const deviceId = await ensurePersistentDeviceId();
+
+      if (isLiveBackend) {
+        const btn = document.getElementById('btnPersonalLogin');
+        const oldBtnText = btn ? btn.innerText : '';
+        if (btn) { btn.disabled = true; btn.innerText = 'Memeriksa akun...'; }
+        const onLoginSuccess = async (res) => {
+          if (btn) { btn.disabled = false; btn.innerText = oldBtnText; }
+          if (res && res.success) {
+            pSessionUser = {
+              ...res.user,
+              mustChangePassword: !!(res.mustChangePassword || res.user?.mustChangePassword),
+              canSelfService: (res.canSelfService !== undefined) ? !!res.canSelfService : !!res.user?.canSelfService
+            };
+            await persistSessionBackup(pSessionUser, remember);
+            enterAppShell();
+          } else {
+            const msg = res?.error || 'Gagal masuk.';
+            if (msg.indexOf('NEED_SPREADSHEET_ID') !== -1) {
+              document.getElementById('setupSheetWarning')?.classList.remove('hidden');
+            }
+            Swal.fire('Login Gagal', msg, 'error');
+          }
+        };
+        const onLoginFail = (err) => {
+          if (btn) { btn.disabled = false; btn.innerText = oldBtnText; }
+          Swal.fire('Error', err?.message || 'Gagal menghubungi server.', 'error');
+        };
+        if (isGasPersonal) {
+          google.script.run.withSuccessHandler(onLoginSuccess).withFailureHandler(onLoginFail).personalLogin(uname, pwHash, deviceId);
+        } else {
+          callGasApi({ action: 'login', username: uname, passwordHash: pwHash, deviceId: deviceId }).then(onLoginSuccess).catch(onLoginFail);
+        }
+      } else {
+        const db = getDemoDB();
+        let hit = (db.users || []).find(u => u.Username.toLowerCase() === uname.toLowerCase() && u.PasswordPlain === pw);
+        let mustChange = false;
+        if (hit) {
+          mustChange = (hit.PasswordPlain === '123456');
+        } else {
+          const peg = (db.pegawai || []).find(p => String(p.NIP || '').trim().toLowerCase() === uname.toLowerCase() && String(p.NIP || '').trim() !== '-');
+          if (peg && pw === '123456') {
+            const nipLogin = String(peg.NIP).trim();
+            hit = {
+              ID_User: 'USR-EMP-' + nipLogin,
+              Username: nipLogin,
+              PasswordPlain: '123456',
+              Nama_Lengkap: peg.Nama_Lengkap,
+              Role_ID: 'ROLE-PEGAWAI',
+              Unit_Akses: peg.Unit_Kerja || 'Semua Unit',
+              ID_Pegawai: peg.ID_Pegawai
+            };
+            db.users.push(hit);
+            saveDemoDB(db);
+            mustChange = true;
+          }
+        }
+        if (!hit) {
+          Swal.fire('Login Gagal', 'Username / ID Pegawai atau password tidak cocok (pegawai baru: gunakan ID Pegawai & 123456).', 'error');
+          return;
+        }
+        pSessionUser = { ...hit, mustChangePassword: mustChange };
+        await persistSessionBackup(pSessionUser, remember);
+        enterAppShell();
+      }
+    }
+
+    function saveSetupSpreadsheetId() {
+      const id = document.getElementById('setupSpreadsheetIdInput')?.value.trim() || '';
+      if (!isLiveBackend) return;
+      const onDone = (res) => {
+        if (res && res.success) {
+          document.getElementById('setupSheetWarning')?.classList.add('hidden');
+          Swal.fire('Terhubung', res.message, 'success');
+        } else {
+          Swal.fire('Gagal', res?.error || 'ID tidak valid.', 'error');
+        }
+      };
+      if (isGasPersonal) {
+        google.script.run.withSuccessHandler(onDone).setupMainSpreadsheetId(id);
+      } else {
+        callGasApi({ action: 'setupSheet', sheetId: id }).then(onDone).catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+    }
+
+    function applyFirstLoginPasswordMode() {
+      const banner = document.getElementById('firstLoginPasswordBanner');
+      if (pSessionUser && pSessionUser.mustChangePassword) {
+        banner?.classList.remove('hidden');
+        switchPersonalTab('profil', true);
+        switchProfileSub('bio');
+        setTimeout(() => {
+          document.getElementById('changePasswordCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('pwOld')?.focus();
+        }, 120);
+      } else {
+        banner?.classList.add('hidden');
+        switchPersonalTab('home', true);
+      }
+    }
+
+    async function loadCachedDashboardIfAny() {
+      if (!pSessionUser || !pSessionUser.ID_User) return null;
+      try {
+        const cached = await idbGetVal(STORAGE_DASH_CACHE_PREFIX + String(pSessionUser.ID_User));
+        if (cached && cached.success) {
+          pState = cached;
+          const queue = await getOutboxQueue();
+          applyPendingOutboxOverlayToTodayRec(queue);
+          renderAllPersonalUI();
+          await renderOutboxQueueBanner();
+          return cached;
+        }
+      } catch (e) {}
+      await renderOutboxQueueBanner();
+      return null;
+    }
+
+    async function enterAppShell() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      ensureScanlogFilterDates(false);
+      applyFirstLoginPasswordMode();
+      const cached = await loadCachedDashboardIfAny();
+      const cacheAgeMs = cached && cached._cachedAt ? (Date.now() - Number(cached._cachedAt)) : Infinity;
+      const isFreshSameDayCache = cached && cached.pegawai && cacheAgeMs < (4 * 60 * 60 * 1000);
+      if (isFreshSameDayCache) {
+        setTimeout(() => {
+          if (pSessionUser && navigator.onLine) refreshPersonalData(false);
+        }, 2500 + Math.floor(Math.random() * 14000));
+      } else {
+        refreshPersonalData(false);
+      }
+      refreshDeviceGPS(false);
+      startNotifPolling();
+      setTimeout(() => {
+        if (pSessionUser && navigator.onLine) processOutboxQueue(false);
+      }, 2000 + Math.floor(Math.random() * 8000));
+    }
+
+    async function logoutPersonal(forceLogout) {
+      if (!forceLogout && pSessionUser && pSessionUser.ID_User) {
+        const uid = String(pSessionUser.ID_User);
+        let mine = (await getOutboxQueue()).filter(it => it && it.userId === uid);
+        if (mine.length && navigator.onLine) {
+          await processOutboxQueue(false);
+          mine = (await getOutboxQueue()).filter(it => it && it.userId === uid);
+        }
+        if (mine.length) {
+          const confirmOut = await Swal.fire({
+            title: 'Masih Ada Data Belum Terkirim',
+            text: `Terdapat ${mine.length} data absensi/cuti di HP Anda yang belum tersinkron ke server. Data tersebut tetap disimpan di HP, namun belum masuk rekap server. Yakin ingin keluar akun?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Tetap Keluar',
+            cancelButtonText: 'Batal & Tunggu Sync'
+          });
+          if (!confirmOut.isConfirmed) return;
+        }
+      }
+      stopNotifPolling();
+      if (outboxRetryTimer) {
+        clearTimeout(outboxRetryTimer);
+        outboxRetryTimer = null;
+      }
+      stopFaceCameraAndTimer();
+      cachedRefDescriptor = null;
+      cachedRefDescriptorKey = '';
+      await persistSessionBackup(null, false);
+      pSessionUser = null;
+      const fEl = document.getElementById('scanlogFromFilter');
+      const tEl = document.getElementById('scanlogToFilter');
+      if (fEl) { fEl.value = ''; delete fEl.dataset.userEdited; }
+      if (tEl) { tEl.value = ''; delete tEl.dataset.userEdited; }
+      const pwEl = document.getElementById('loginPassword');
+      if (pwEl) pwEl.value = '';
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    async function refreshPersonalData(showToast) {
+      if (!pSessionUser) return;
+      const deviceId = await ensurePersistentDeviceId();
+      if (isLiveBackend) {
+        const onDashSuccess = async (res) => {
+          if (!res || !res.success) {
+            if (res && res.forceLogout) {
+              logoutPersonal(true);
+              Swal.fire('Sesi Berakhir', res.error || 'Perangkat tidak cocok atau sudah di-reset Admin.', 'warning');
+              return;
+            }
+            if ((res?.error || '').indexOf('NEED_SPREADSHEET_ID') !== -1) {
+              logoutPersonal(true);
+              document.getElementById('setupSheetWarning')?.classList.remove('hidden');
+            }
+            if (showToast || !pState?.pegawai) {
+              Swal.fire('Gagal Memuat', res?.error || 'Gagal memuat data.', 'error');
+            }
+            return;
+          }
+          pState = { ...res, _cachedAt: Date.now() };
+          try {
+            if (pSessionUser?.ID_User) {
+              await idbSetVal(STORAGE_DASH_CACHE_PREFIX + String(pSessionUser.ID_User), pState);
+            }
+          } catch (e) {}
+          const queue = await getOutboxQueue();
+          applyPendingOutboxOverlayToTodayRec(queue);
+          if (res.mustChangePassword === true && pSessionUser && !pSessionUser.mustChangePassword) {
+            pSessionUser.mustChangePassword = true;
+            persistSessionBackup(pSessionUser, true);
+            applyFirstLoginPasswordMode();
+          }
+          renderAllPersonalUI();
+          await renderOutboxQueueBanner();
+          if (showToast) Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1100, showConfirmButton: false });
+        };
+        const onDashFail = (err) => {
+          if (showToast || !pState?.pegawai) {
+            Swal.fire('Error', err?.message || 'Gagal memuat data.', 'error');
+          }
+        };
+        if (isGasPersonal) {
+          google.script.run.withSuccessHandler(onDashSuccess).withFailureHandler(onDashFail).getPersonalDashboardData(pSessionUser, deviceId);
+        } else {
+          callGasApi({ action: 'dashboard', user: pSessionUser, deviceId: deviceId }).then(onDashSuccess).catch(onDashFail);
+        }
+      } else {
+        const db = getDemoDB();
+        const today = formatLocalIsoDate(new Date());
+        const peg = (db.pegawai || []).find(p => p.ID_Pegawai === pSessionUser.ID_Pegawai) || db.pegawai[0];
+        const canApp = ['ROLE-KEPSEK', 'ROLE-ATASAN', 'ROLE-KETUA', 'ROLE-DIREKTUR', 'ROLE-HRD', 'ROLE-ADMIN'].includes(pSessionUser.Role_ID);
+        const myPres = (db.presensi || []).filter(r => r.ID_Pegawai === peg.ID_Pegawai).sort((a, b) => b.Tanggal.localeCompare(a.Tanggal));
+        pState = {
+          success: true,
+          todayStr: today,
+          pegawai: peg,
+          activeRole: db.activeRole,
+          hariLibur: db.hariLibur || [],
+          mobileSettings: db.mobileSettings,
+          todayRec: myPres.find(r => r.Tanggal === today) || null,
+          presensi: myPres,
+          cuti: (db.cuti || []).filter(c => c.ID_Pegawai === peg.ID_Pegawai),
+          pinjaman: (db.pinjaman || []).filter(p => p.ID_Pegawai === peg.ID_Pegawai),
+          penggajian: (db.penggajian || []).filter(s => s.ID_Pegawai === peg.ID_Pegawai),
+          kontrak: (db.kontrak || []).filter(k => k.ID_Pegawai === peg.ID_Pegawai),
+          dokumen: (db.dokumen || []).filter(d => d.ID_Pegawai === peg.ID_Pegawai),
+          canApprove: canApp,
+          approvalCuti: canApp ? (db.cuti || []).filter(c => /menunggu/i.test(c.Status_Approval || '')) : [],
+          approvalPresensi: [],
+          approvalPinjaman: canApp ? (db.pinjaman || []).filter(p => /menunggu approval atasan|menunggu approval kabag sdm/i.test(p.Status_Pinjaman || '')) : []
+        };
+        renderAllPersonalUI();
+        if (showToast) Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1000, showConfirmButton: false });
+      }
+    }
+
+    function renderAllPersonalUI() {
+      const peg = pState.pegawai || {};
+      const role = pState.activeRole || {};
+      const nama = peg.Nama_Lengkap || pSessionUser?.Nama_Lengkap || 'Pegawai';
+      document.getElementById('hdrNama').innerText = nama;
+      document.getElementById('hdrAvatar').innerText = nama.charAt(0).toUpperCase();
+      document.getElementById('hdrSub').innerText = (pSessionUser?.Unit_Akses === 'Semua Unit') ? 'Semua Unit' : (peg.Unit_Kerja || pSessionUser?.Unit_Akses || 'Semua Unit');
+      document.getElementById('homeScheduleTime').innerText = `${role.jamMasuk || '07:00'} – ${role.jamPulang || '15:30'}`;
+
+      renderTodayAttendanceCard();
+      if (typeof updateBiometricStatusUI === 'function') updateBiometricStatusUI();
+      if (currentGps) updateGpsStatusBoxUI();
+
+      const selfServiceAllowed = canSelfServiceSession();
+      document.getElementById('adminMonitoringNotice')?.classList.toggle('hidden', selfServiceAllowed);
+      document.getElementById('checkinActionCard')?.classList.toggle('hidden', !selfServiceAllowed);
+      document.getElementById('btnAjukanCuti')?.classList.toggle('hidden', !selfServiceAllowed);
+      document.getElementById('btnAjukanPinjaman')?.classList.toggle('hidden', !selfServiceAllowed);
+
+      const appBtn = document.getElementById('navBtnApproval');
+      const appBadge = document.getElementById('navApprovalBadge');
+      const totalPend = (pState.approvalCuti?.length || 0) + (pState.approvalPinjaman?.length || 0);
+      if (pState.canApprove) {
+        appBtn?.classList.remove('hidden');
+        if (totalPend > 0) {
+          appBadge.innerText = totalPend;
+          appBadge.classList.remove('hidden');
+        } else {
+          appBadge?.classList.add('hidden');
+        }
+      } else {
+        appBtn?.classList.add('hidden');
+      }
+
+      renderHomeMiniStats();
+      renderPersonalCutiList();
+      if (typeof renderPersonalPinjamanList === 'function') renderPersonalPinjamanList();
+      ensureScanlogFilterDates(false);
+      renderPersonalScanlog();
+      renderApprovalQueue();
+      renderProfileAndSlip();
+      updateNotifBellBadgeUI();
+      alertIncomingNotifications(pState.notifications || []);
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderTodayAttendanceCard() {
+      const tr = pState.todayRec;
+      document.getElementById('homeTodayIn').innerText = (tr && tr.Jam_Masuk && tr.Jam_Masuk !== '-') ? tr.Jam_Masuk : '--:--';
+      document.getElementById('homeTodayOut').innerText = (tr && tr.Jam_Pulang && tr.Jam_Pulang !== '-') ? tr.Jam_Pulang : '--:--';
+      const statusSpan = document.getElementById('homeTodayStatusText')?.querySelector('span');
+      if (statusSpan) {
+        const cleanVal = (tr && tr.Status_Validasi && tr.Status_Validasi !== 'Valid' && !/menunggu/i.test(tr.Status_Validasi)) ? tr.Status_Validasi : '';
+        statusSpan.innerText = tr
+          ? `${tr.Status_Kehadiran || 'Hadir'}${cleanVal ? ' • ' + cleanVal : ''}`
+          : 'Belum ada catatan absensi hari ini';
+      }
+      const srcBadge = document.getElementById('homeTodaySourceBadge');
+      if (srcBadge) {
+        srcBadge.innerText = tr ? (tr.Sumber_Absen || 'Tercatat') : 'Siap Check-In';
+      }
+    }
+
+    function calcGpsDistM(lat1, lng1, lat2, lng2) {
+      const toR = v => v * Math.PI / 180;
+      const dLat = toR(lat2 - lat1), dLng = toR(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toR(lat1)) * Math.cos(toR(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function findMatchedUnitCoordClient(lat, lng) {
+      const coords = (pState.mobileSettings?.unitCoordinates || []).filter(u => u && Number(u.lat) && Number(u.lng));
+      if (!coords.length) return null;
+      if (pState.activeLocation && Number(pState.activeLocation.lat) && Number(pState.activeLocation.lng)) {
+        return pState.activeLocation;
+      }
+      const rawLoc = String(pState.pegawai?.Lokasi_Absen || '').trim();
+      const cleanLoc = (/^otomatis\b/i.test(rawLoc) || rawLoc === '-') ? '' : rawLoc.toLowerCase();
+      if (cleanLoc) {
+        const byAssigned = coords.find(u =>
+          String(u.id || '').trim().toLowerCase() === cleanLoc ||
+          String(u.namaLokasi || '').trim().toLowerCase() === cleanLoc ||
+          String(u.unit || '').trim().toLowerCase() === cleanLoc
+        );
+        if (byAssigned) return byAssigned;
+      }
+      const unitName = String(pState.pegawai?.Unit_Kerja || pSessionUser?.Unit_Akses || '').trim().toLowerCase();
+      let match = coords.find(u =>
+        String(u.unit || '').trim().toLowerCase() === unitName ||
+        String(u.namaLokasi || '').trim().toLowerCase() === unitName
+      );
+      if (!match) {
+        match = coords.reduce((best, cur) => {
+          const dBest = calcGpsDistM(lat, lng, Number(best.lat), Number(best.lng));
+          const dCur = calcGpsDistM(lat, lng, Number(cur.lat), Number(cur.lng));
+          return dCur < dBest ? cur : best;
+        }, coords[0]);
+      }
+      return match;
+    }
+
+    function checkAttendanceAreaStatus() {
+      const policy = pState?.mobileSettings?.outsideRadiusPolicy || 'block';
+      const strictGps = pState?.mobileSettings?.requireStrictGps !== false;
+      if (!currentGps) {
+        if (strictGps || policy === 'block') {
+          return {
+            ok: false,
+            reason: 'no_gps',
+            msg: 'Lokasi GPS wajib aktif. Aktifkan GPS HP lalu ketuk "Cek GPS Ulang", dan pastikan Anda berada di dalam area lokasi absen.'
+          };
+        }
+        return { ok: true, inside: true, dist: 0, rad: 0, locLabel: '' };
+      }
+      const match = findMatchedUnitCoordClient(currentGps.lat, currentGps.lng);
+      if (match && Number(match.lat) && Number(match.lng)) {
+        const dist = calcGpsDistM(currentGps.lat, currentGps.lng, Number(match.lat), Number(match.lng));
+        const rad = Number(match.radiusMeter || pState.mobileSettings?.defaultRadiusMeter || 150);
+        const locLabel = match.namaLokasi || match.unit || 'Area Lokasi';
+        const inside = dist <= rad;
+        if (!inside && policy === 'block') {
+          return {
+            ok: false,
+            reason: 'outside',
+            inside: false,
+            dist,
+            rad,
+            locLabel,
+            msg: `Anda berada di luar area ${locLabel} (jarak ${dist} m > batas ${rad} m). Harus berada di dalam area terlebih dahulu untuk Check-In / Check-Out.`
+          };
+        }
+        return { ok: true, inside, dist, rad, locLabel };
+      }
+      return { ok: true, inside: true, dist: 0, rad: 0, locLabel: '' };
+    }
+
+    async function verifyAreaBeforeAttendance() {
+      if (!currentGps && navigator.geolocation) {
+        try {
+          const pos = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 6000 });
+          });
+          currentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) };
+          updateGpsStatusBoxUI();
+        } catch (e) {}
+      }
+      const status = checkAttendanceAreaStatus();
+      if (!status.ok) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Check-In/Out Ditolak (Luar Area)', { body: status.msg });
+          }
+        } catch (e) {}
+        const act = await Swal.fire({
+          icon: 'error',
+          title: status.reason === 'outside' ? 'Anda Berada di Luar Area!' : 'Lokasi GPS Wajib Aktif',
+          text: status.msg,
+          showCancelButton: true,
+          confirmButtonText: 'Cek GPS Ulang',
+          cancelButtonText: 'Tutup',
+          confirmButtonColor: '#047857'
+        });
+        if (act.isConfirmed) refreshDeviceGPS(true);
+        return false;
+      }
+      return true;
+    }
+
+    function updateGpsStatusBoxUI() {
+      const box = document.getElementById('gpsStatusBox');
+      if (!box || !currentGps) return;
+      const match = findMatchedUnitCoordClient(currentGps.lat, currentGps.lng);
+      if (match && Number(match.lat) && Number(match.lng)) {
+        const dist = calcGpsDistM(currentGps.lat, currentGps.lng, Number(match.lat), Number(match.lng));
+        const rad = Number(match.radiusMeter || pState.mobileSettings?.defaultRadiusMeter || 150);
+        const inside = dist <= rad;
+        const policy = pState.mobileSettings?.outsideRadiusPolicy || 'block';
+        const locLabel = match.namaLokasi || match.unit || 'Area Lokasi';
+        box.className = `p-2.5 rounded-xl border text-xs break-words ${inside ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : (policy === 'block' ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-300 text-amber-900')}`;
+        box.innerHTML = `<div class="font-bold">${inside ? '✓ Di Dalam Area Absen — Siap Check-In/Out' : (policy === 'block' ? '✕ Di Luar Area — Tidak Bisa Check-In/Out' : 'Di Luar Radius Lokasi')} (${dist} m / batas ${rad} m)</div><div class="text-[10px] mt-0.5">${locLabel} &bull; <span class="font-mono">${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)}</span> (~${currentGps.acc}m)</div>`;
+      } else {
+        box.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-700 break-words';
+        box.innerHTML = `<div class="font-bold text-slate-700">GPS Aktif</div><div class="text-[10px] font-mono">${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)} (~${currentGps.acc}m)</div>`;
+      }
+    }
+
+    function refreshDeviceGPS(showMsg) {
+      const box = document.getElementById('gpsStatusBox');
+      if (!navigator.geolocation) {
+        if (box) box.innerText = 'Perangkat ini tidak mendukung GPS browser.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        currentGps = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) };
+        updateGpsStatusBoxUI();
+        if (showMsg) Swal.fire({ icon: 'success', title: 'GPS Terdeteksi', timer: 1000, showConfirmButton: false });
+      }, err => {
+        if (box) {
+          box.className = 'p-2.5 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 break-words';
+          box.innerText = 'Izin GPS belum aktif (' + err.message + '). Silakan aktifkan GPS HP.';
+        }
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+
+    // =========================================================================
+    // VERIFIKASI SIDIK JARI (WEBAUTHN) & SCAN WAJAH LIVE (FACE-API)
+    // =========================================================================
+    const FACE_API_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1/dist/face-api.js';
+    const FACE_API_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1/model';
+    let faceApiReadyPromise = null;
+    let cachedRefDescriptorKey = '';
+    let cachedRefDescriptor = null;
+    let activeFaceStream = null;
+    let faceScanTimer = null;
+    let faceScanActive = false;
+
+    function uint8ToBase64Url(bytes) {
+      let bin = '';
+      const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToUint8(b64url) {
+      let b64 = String(b64url || '').replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function updateBiometricStatusUI() {
+      const txtEl = document.getElementById('biometricStatusText');
+      const badgeEl = document.getElementById('biometricStatusBadge');
+      if (txtEl && badgeEl) {
+        const hasBio = !!(pState && pState.biometricCredId);
+        const supported = !!(window.PublicKeyCredential && navigator.credentials);
+        if (!supported) {
+          txtEl.innerText = 'Biometrik HP tidak didukung browser ini (pakai Scan Wajah)';
+          badgeEl.innerText = 'Scan Wajah';
+          badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-900';
+        } else if (hasBio) {
+          txtEl.innerText = 'Sidik Jari / Biometrik HP Terhubung';
+          badgeEl.innerText = 'Siap';
+          badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-200 text-emerald-900';
+        } else {
+          txtEl.innerText = 'Sidik Jari belum diaktifkan (ketuk Check-In/Out)';
+          badgeEl.innerText = 'Aktivasi';
+          badgeEl.className = 'shrink-0 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-sky-100 text-sky-900';
+        }
+      }
+
+      const fTxtEl = document.getElementById('faceStatusText');
+      const fBadgeEl = document.getElementById('faceStatusBadge');
+      const fBtnEl = document.getElementById('btnRekamWajahQuick');
+      if (fTxtEl && fBadgeEl) {
+        const hasFace = !!(pState && pState.faceDescriptorJson);
+        if (hasFace) {
+          fTxtEl.innerText = 'Scan Wajah Sudah Direkam';
+          fBadgeEl.innerText = 'Siap';
+          fBadgeEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-200 text-indigo-900';
+          fBtnEl?.classList.add('hidden');
+        } else {
+          fTxtEl.innerText = 'Wajah belum direkam (wajib rekam dulu)';
+          fBadgeEl.innerText = 'Belum Rekam';
+          fBadgeEl.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-900';
+          fBtnEl?.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function isPlatformBiometricAvailable() {
+      if (!window.PublicKeyCredential || !navigator.credentials) return false;
+      try {
+        if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+          return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function registerBiometricForCurrentDevice() {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const userIdBytes = new TextEncoder().encode(String(pSessionUser?.ID_User || pSessionUser?.Username || 'user'));
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: { name: 'HRIS Personal Al Qalam', id: window.location.hostname },
+          user: {
+            id: userIdBytes,
+            name: String(pSessionUser?.Username || 'pegawai'),
+            displayName: String(pSessionUser?.Nama_Lengkap || pSessionUser?.Username || 'Pegawai')
+          },
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },
+            { type: 'public-key', alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'required',
+            residentKey: 'preferred'
+          },
+          timeout: 60000,
+          attestation: 'none'
+        }
+      });
+      if (!cred || !cred.rawId) throw new Error('Pendaftaran biometrik dibatalkan.');
+      const credId = uint8ToBase64Url(new Uint8Array(cred.rawId));
+      const deviceId = await ensurePersistentDeviceId();
+      if (isLiveBackend) {
+        const res = isGasPersonal
+          ? await new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).registerBiometricPersonal(pSessionUser, deviceId, credId))
+          : await callGasApi({ action: 'registerBiometric', user: pSessionUser, deviceId: deviceId, credentialId: credId });
+        if (!res || !res.success) {
+          throw new Error(res?.error || 'Gagal menyimpan pendaftaran sidik jari.');
+        }
+      }
+      pState.biometricCredId = credId;
+      pState.biometricRegistered = true;
+      updateBiometricStatusUI();
+      return credId;
+    }
+
+    async function startBiometricCheckInOut(mode) {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Check-In / Check-Out hanya dapat dilakukan oleh akun ID Pegawai (NIP).', 'info');
+        return;
+      }
+      const areaOk = await verifyAreaBeforeAttendance();
+      if (!areaOk) return;
+      const bioOk = await isPlatformBiometricAvailable();
+      if (!bioOk) {
+        Swal.fire({
+          title: 'Sidik Jari Tidak Tersedia',
+          text: 'Browser atau perangkat ini tidak mendukung sensor sidik jari WebAuthn. Gunakan Scan Wajah Live sebagai pengganti.',
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonText: 'Buka Scan Wajah',
+          cancelButtonText: 'Tutup'
+        }).then(r => { if (r.isConfirmed) openFaceScanModal(mode); });
+        return;
+      }
+
+      try {
+        let credId = pState?.biometricCredId || '';
+        if (!credId) {
+          const ask = await Swal.fire({
+            title: 'Aktivasi Sidik Jari HP',
+            text: 'Sidik jari belum terdaftar di akun ini. Daftarkan sidik jari / kunci biometrik HP Anda sekarang agar Check-In & Check-Out cukup pakai sidik jari?',
+            icon: 'question',
+            showCancelButton: true,
+            showDenyButton: true,
+            confirmButtonText: 'Daftarkan Sidik Jari',
+            denyButtonText: 'Pakai Scan Wajah',
+            cancelButtonText: 'Batal'
+          });
+          if (ask.isDenied) {
+            openFaceScanModal(mode);
+            return;
+          }
+          if (!ask.isConfirmed) return;
+          credId = await registerBiometricForCurrentDevice();
+          await Swal.fire({
+            icon: 'success',
+            title: 'Sidik Jari Terdaftar!',
+            text: 'Sekarang tempelkan sidik jari Anda sekali lagi untuk mencatat ' + (mode === 'in' ? 'Check-In' : 'Check-Out') + '.',
+            timer: 1800,
+            showConfirmButton: false
+          });
+        }
+
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: challenge,
+            rpId: window.location.hostname,
+            allowCredentials: [{
+              type: 'public-key',
+              id: base64UrlToUint8(credId),
+              transports: ['internal']
+            }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        if (!assertion || !assertion.response) throw new Error('Verifikasi sidik jari dibatalkan.');
+        const clientDataB64 = uint8ToBase64Url(new Uint8Array(assertion.response.clientDataJSON));
+        await submitCheckInOutMobile(mode, {
+          authMethod: 'biometric',
+          credentialId: uint8ToBase64Url(new Uint8Array(assertion.rawId)),
+          webauthnClientData: clientDataB64
+        });
+      } catch (err) {
+        const msg = err?.message || 'Sensor sidik jari gagal atau dibatalkan.';
+        Swal.fire({
+          title: 'Sidik Jari Bermasalah',
+          text: msg + ' Anda bisa beralih menggunakan Scan Wajah Live.',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Gunakan Scan Wajah',
+          cancelButtonText: 'Tutup'
+        }).then(r => { if (r.isConfirmed) openFaceScanModal(mode); });
+      }
+    }
+
+    function ensureFaceApiLoaded() {
+      if (faceApiReadyPromise) return faceApiReadyPromise;
+      faceApiReadyPromise = (async () => {
+        if (typeof window.faceapi === 'undefined') {
+          await new Promise((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = FACE_API_SCRIPT_URL;
+            sc.async = true;
+            sc.onload = resolve;
+            sc.onerror = () => reject(new Error('Gagal mengunduh library pengenal wajah.'));
+            document.head.appendChild(sc);
+          });
+        }
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(FACE_API_MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(FACE_API_MODEL_URL)
+        ]);
+        return true;
+      })().catch(err => {
+        faceApiReadyPromise = null;
+        throw err;
+      });
+      return faceApiReadyPromise;
+    }
+
+    async function getEnrolledFaceDescriptor() {
+      const rawJson = pState?.faceDescriptorJson || '';
+      if (!rawJson) return null;
+      const cacheKey = `${pSessionUser?.ID_User || ''}|${rawJson.slice(0, 64)}`;
+      if (cachedRefDescriptorKey === cacheKey && cachedRefDescriptor) {
+        return cachedRefDescriptor;
+      }
+      try {
+        const arr = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        if (!Array.isArray(arr) || arr.length < 64) return null;
+        cachedRefDescriptorKey = cacheKey;
+        cachedRefDescriptor = new Float32Array(arr);
+        return cachedRefDescriptor;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function captureLiveVideoFrame(videoEl) {
+      const vw = videoEl.videoWidth || 480;
+      const vh = videoEl.videoHeight || 480;
+      const maxW = 480;
+      const scale = vw > maxW ? (maxW / vw) : 1;
+      const cw = Math.round(vw * scale);
+      const ch = Math.round(vh * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(cw, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(videoEl, 0, 0, cw, ch);
+      return canvas.toDataURL('image/jpeg', 0.78);
+    }
+
+    function stopFaceCameraAndTimer() {
+      faceScanActive = false;
+      if (faceScanTimer) {
+        clearTimeout(faceScanTimer);
+        faceScanTimer = null;
+      }
+      if (activeFaceStream) {
+        activeFaceStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        activeFaceStream = null;
+      }
+      const vid = document.getElementById('faceScanVideo');
+      if (vid) vid.srcObject = null;
+    }
+
+    function closeFaceScanModal() {
+      stopFaceCameraAndTimer();
+      document.getElementById('faceScanModal')?.classList.add('hidden');
+    }
+
+    function openFaceEnrollmentModal() {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Pendaftaran wajah hanya untuk akun ID Pegawai (NIP).', 'info');
+        return Promise.resolve(false);
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        Swal.fire('Kamera Tidak Didukung', 'Perangkat atau browser ini tidak mendukung akses kamera live.', 'error');
+        return Promise.resolve(false);
+      }
+      return new Promise(async (resolveDone) => {
+        const modal = document.getElementById('faceScanModal');
+        const titleEl = document.getElementById('faceScanModalTitle');
+        const statusBox = document.getElementById('faceScanStatusBox');
+        const vid = document.getElementById('faceScanVideo');
+        if (titleEl) titleEl.innerText = 'Rekam Wajah Pegawai (1x Aktivasi)';
+        if (statusBox) {
+          statusBox.className = 'p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-900';
+          statusBox.innerText = 'Menyalakan kamera depan & memuat AI wajah...';
+        }
+        modal?.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+        const finishEnroll = (ok) => {
+          closeFaceScanModal();
+          resolveDone(!!ok);
+        };
+
+        try {
+          activeFaceStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+            audio: false
+          });
+          vid.srcObject = activeFaceStream;
+          await vid.play();
+          await ensureFaceApiLoaded();
+          if (statusBox) statusBox.innerText = 'Hadap lurus ke kamera & pastikan cahaya cukup untuk Rekam Wajah...';
+
+          faceScanActive = true;
+          let hits = 0;
+          let bestDet = null;
+          const startedAt = Date.now();
+          const enrollLoop = async () => {
+            if (!faceScanActive) { resolveDone(false); return; }
+            if (Date.now() - startedAt > 25000) {
+              finishEnroll(false);
+              Swal.fire('Waktu Habis', 'Wajah tidak terdeteksi jelas dalam 25 detik. Pastikan cahaya terang dan coba lagi.', 'warning');
+              return;
+            }
+            try {
+              if (vid.readyState >= 2) {
+                const det = await faceapi
+                  .detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.55 }))
+                  .withFaceLandmarks()
+                  .withFaceDescriptor();
+                if (!det || !det.descriptor) {
+                  hits = 0;
+                  if (statusBox) statusBox.innerText = 'Wajah belum terdeteksi jelas. Posisikan tepat di tengah lingkaran...';
+                } else {
+                  hits++;
+                  bestDet = det;
+                  if (statusBox) {
+                    statusBox.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-900';
+                    statusBox.innerText = `Merekam wajah (${hits}/2)... Tahan posisi sejenak`;
+                  }
+                  if (hits >= 2 && bestDet) {
+                    const descArr = Array.from(bestDet.descriptor).map(n => Number(n.toFixed(6)));
+                    const descJson = JSON.stringify(descArr);
+                    faceScanActive = false;
+                    if (statusBox) statusBox.innerText = 'Menyimpan rekaman wajah ke akun Anda...';
+                    const deviceId = await ensurePersistentDeviceId();
+                    if (isLiveBackend) {
+                      const res = isGasPersonal
+                        ? await new Promise((resFn, rejFn) => google.script.run.withSuccessHandler(resFn).withFailureHandler(rejFn).registerFacePersonal(pSessionUser, deviceId, descJson))
+                        : await callGasApi({ action: 'registerFace', user: pSessionUser, deviceId: deviceId, faceDescriptorJson: descJson });
+                      if (!res || !res.success) {
+                        throw new Error(res?.error || 'Gagal menyimpan rekaman wajah ke server.');
+                      }
+                    }
+                    pState.faceDescriptorJson = descJson;
+                    pState.faceRegistered = true;
+                    cachedRefDescriptorKey = '';
+                    cachedRefDescriptor = null;
+                    try {
+                      if (pSessionUser?.ID_User) {
+                        await idbSetVal(STORAGE_DASH_CACHE_PREFIX + String(pSessionUser.ID_User), { ...pState, _cachedAt: Date.now() });
+                      }
+                    } catch (e) {}
+                    updateBiometricStatusUI();
+                    finishEnroll(true);
+                    return;
+                  }
+                }
+              }
+            } catch (errLoop) {
+              finishEnroll(false);
+              Swal.fire('Gagal Rekam Wajah', errLoop?.message || 'Terjadi kendala saat menyimpan rekaman wajah.', 'error');
+              return;
+            }
+            if (faceScanActive) faceScanTimer = setTimeout(enrollLoop, 400);
+          };
+          faceScanTimer = setTimeout(enrollLoop, 350);
+        } catch (err) {
+          finishEnroll(false);
+          Swal.fire('Gagal Membuka Kamera', err?.message || 'Izinkan akses kamera untuk Rekam Wajah.', 'error');
+        }
+      });
+    }
+
+    async function openFaceScanModal(mode) {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Check-In / Check-Out hanya dapat dilakukan oleh akun ID Pegawai (NIP).', 'info');
+        return;
+      }
+      const areaOk = await verifyAreaBeforeAttendance();
+      if (!areaOk) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        Swal.fire('Kamera Tidak Didukung', 'Perangkat atau browser ini tidak mendukung akses kamera live.', 'error');
+        return;
+      }
+
+      let refDesc = await getEnrolledFaceDescriptor();
+      if (!refDesc) {
+        const ask = await Swal.fire({
+          title: 'Rekam Wajah Dulu',
+          text: 'Wajah Anda belum direkam di akun ini. Sama seperti Sidik Jari, Anda wajib Rekam Wajah terlebih dahulu sebelum bisa Check-In/Out menggunakan Scan Wajah.',
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Rekam Wajah Sekarang',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#4f46e5'
+        });
+        if (!ask.isConfirmed) return;
+        const enrolled = await openFaceEnrollmentModal();
+        if (!enrolled) return;
+        refDesc = await getEnrolledFaceDescriptor();
+        if (!refDesc) return;
+        await Swal.fire({
+          icon: 'success',
+          title: 'Wajah Berhasil Direkam!',
+          text: `Sekarang arahkan wajah sekali lagi untuk mencatat ${mode === 'in' ? 'Check-In' : 'Check-Out'}.`,
+          timer: 1800,
+          showConfirmButton: false
+        });
+      }
+
+      const modal = document.getElementById('faceScanModal');
+      const titleEl = document.getElementById('faceScanModalTitle');
+      const statusBox = document.getElementById('faceScanStatusBox');
+      const vid = document.getElementById('faceScanVideo');
+      if (titleEl) titleEl.innerText = `Scan Wajah Live • ${mode === 'in' ? 'Check-In' : 'Check-Out'}`;
+      if (statusBox) {
+        statusBox.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700';
+        statusBox.innerText = 'Menyalakan kamera depan & memuat AI wajah...';
+      }
+      modal?.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      try {
+        activeFaceStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+          audio: false
+        });
+        vid.srcObject = activeFaceStream;
+        await vid.play();
+
+        await ensureFaceApiLoaded();
+        if (statusBox) {
+          statusBox.innerText = 'Posisikan wajah di dalam lingkaran kamera untuk mencocokkan...';
+        }
+
+        faceScanActive = true;
+        const startedAt = Date.now();
+        const MAX_SCAN_MS = 25000;
+
+        const scanLoop = async () => {
+          if (!faceScanActive) return;
+          if (Date.now() - startedAt > MAX_SCAN_MS) {
+            closeFaceScanModal();
+            Swal.fire('Waktu Habis', 'Wajah tidak berhasil dicocokkan dalam 25 detik. Pastikan pencahayaan cukup lalu coba lagi.', 'warning');
+            return;
+          }
+          try {
+            if (vid.readyState >= 2) {
+              const det = await faceapi.detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })).withFaceLandmarks().withFaceDescriptor();
+
+              if (!det || !det.descriptor) {
+                if (statusBox) {
+                  statusBox.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700';
+                  statusBox.innerText = 'Wajah belum terdeteksi. Arahkan wajah tepat ke kamera...';
+                }
+              } else {
+                const dist = faceapi.euclideanDistance(refDesc, det.descriptor);
+                const similarityPct = Math.max(0, Math.min(100, Math.round((1 - dist) * 100)));
+                if (dist <= 0.50) {
+                  if (statusBox) {
+                    statusBox.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs font-extrabold text-emerald-800';
+                    statusBox.innerText = `Wajah Cocok (${similarityPct}%)! Mencatat ${mode === 'in' ? 'Check-In' : 'Check-Out'}...`;
+                  }
+                  const snapshot = captureLiveVideoFrame(vid);
+                  closeFaceScanModal();
+                  await submitCheckInOutMobile(mode, {
+                    authMethod: 'face',
+                    selfieData: snapshot,
+                    faceMatched: true,
+                    faceScore: similarityPct
+                  });
+                  return;
+                } else {
+                  if (statusBox) {
+                    statusBox.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-900';
+                    statusBox.innerText = `Wajah terdeteksi, belum cocok (${similarityPct}%). Hadap lurus & cukup cahaya...`;
+                  }
+                }
+              }
+            }
+          } catch (loopErr) {}
+          if (faceScanActive) {
+            faceScanTimer = setTimeout(scanLoop, 380);
+          }
+        };
+        faceScanTimer = setTimeout(scanLoop, 350);
+      } catch (err) {
+        closeFaceScanModal();
+        Swal.fire('Gagal Memulai Scan Wajah', err?.message || 'Izinkan akses kamera untuk menggunakan Scan Wajah.', 'error');
+      }
+    }
+
+    async function submitCheckInOutMobile(mode, verifyOpts) {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Check-In / Check-Out hanya dapat dilakukan oleh akun ID Pegawai (NIP).', 'info');
+        return;
+      }
+      const opts = verifyOpts || {};
+      if (opts.authMethod !== 'biometric' && opts.authMethod !== 'face') {
+        Swal.fire('Verifikasi Diperlukan', 'Gunakan Sidik Jari atau Scan Wajah Live untuk absen.', 'warning');
+        return;
+      }
+      const deviceId = await ensurePersistentDeviceId();
+      const txId = 'TX-ABS-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      const payload = {
+        user: pSessionUser,
+        deviceId: deviceId,
+        clientTxId: txId,
+        clientTimestamp: new Date().toISOString(),
+        mode: mode,
+        authMethod: opts.authMethod,
+        credentialId: opts.credentialId || '',
+        webauthnClientData: opts.webauthnClientData || '',
+        faceMatched: !!opts.faceMatched,
+        faceNoRef: !!opts.faceNoRef,
+        faceScore: opts.faceScore || 0,
+        lat: currentGps ? currentGps.lat : '',
+        lng: currentGps ? currentGps.lng : '',
+        selfieData: opts.selfieData || '',
+        note: document.getElementById('checkinNoteInput')?.value.trim() || ''
+      };
+      if (isLiveBackend) {
+        const modeTitle = mode === 'in' ? 'Check-In' : 'Check-Out';
+        const areaStatus = checkAttendanceAreaStatus();
+        if (!areaStatus.ok) {
+          Swal.fire(areaStatus.reason === 'outside' ? 'Anda Berada di Luar Area!' : 'Lokasi GPS Wajib Aktif', areaStatus.msg, 'error');
+          return;
+        }
+        await enqueueOutboxItem('checkin', payload, `${modeTitle} (${new Date().toTimeString().slice(0, 5)})`);
+        currentSelfieData = '';
+        const noteEl = document.getElementById('checkinNoteInput');
+        if (noteEl) noteEl.value = '';
+        const hhmmNow = new Date().toTimeString().slice(0, 5);
+        Swal.fire({
+          icon: 'success',
+          title: `${modeTitle} Tercatat (${hhmmNow})`,
+          text: navigator.onLine
+            ? 'Absen terverifikasi dan tersimpan aman di HP. Data disinkronkan bertahap ke server di latar belakang.'
+            : 'Absen tersimpan aman di HP (Offline) dan akan dikirim otomatis saat koneksi kembali online.',
+          timer: 2300,
+          showConfirmButton: false
+        });
+      } else {
+        const db = getDemoDB();
+        const today = formatLocalIsoDate(new Date());
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        const peg = pState.pegawai;
+        let rec = (db.presensi || []).find(r => r.ID_Pegawai === peg.ID_Pegawai && r.Tanggal === today);
+        const verifLabel = opts.authMethod === 'biometric' ? 'Sidik Jari HP' : 'Scan Wajah Live';
+        if (!rec) {
+          rec = {
+            ID_Presensi: 'PRS-' + Date.now().toString().slice(-5),
+            ID_Pegawai: peg.ID_Pegawai, Nama_Pegawai: peg.Nama_Lengkap, Unit_Kerja: peg.Unit_Kerja,
+            Tanggal: today, Jam_Masuk: mode === 'in' ? hhmm : '-', Jam_Pulang: mode === 'out' ? hhmm : '-',
+            Status_Kehadiran: 'Hadir', Menit_Selisih: 0, Role_Jam_Kerja: pState.activeRole?.namaRole || 'Unit Sekolah',
+            Keterangan: (payload.note ? payload.note + ' | ' : '') + 'Verifikasi: ' + verifLabel + ' (Demo)', Sumber_Absen: 'HRIS Personal (HP)',
+            Koordinat_GPS: currentGps ? `${currentGps.lat.toFixed(5)},${currentGps.lng.toFixed(5)}` : '-6.41820,106.82710',
+            Jarak_Meter: 35, Status_Validasi: 'Valid'
+          };
+          db.presensi.unshift(rec);
+        } else {
+          if (mode === 'in') rec.Jam_Masuk = hhmm;
+          else rec.Jam_Pulang = hhmm;
+          rec.Sumber_Absen = /finger/i.test(rec.Sumber_Absen || '') ? 'Gabungan Finger+App' : 'HRIS Personal (HP)';
+        }
+        saveDemoDB(db);
+        refreshPersonalData(false);
+        Swal.fire('Berhasil', `${mode === 'in' ? 'Check-In' : 'Check-Out'} (${verifLabel}) tercatat pukul ${hhmm}`, 'success');
+      }
+    }
+
+    function switchPersonalTab(tab, forceBypass) {
+      if (!forceBypass && pSessionUser && pSessionUser.mustChangePassword && tab !== 'profil') {
+        Swal.fire('Ganti Password Dulu', 'Login pertama kali wajib mengubah password standar (123456) terlebih dahulu.', 'warning');
+        switchProfileSub('bio');
+        return;
+      }
+      activeTab = tab;
+      ['home', 'cuti', 'pinjaman', 'scanlog', 'approval', 'profil'].forEach(t => {
+        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+      });
+      const btnMap = { home: 'navBtnHome', cuti: 'navBtnCuti', pinjaman: 'navBtnPinjaman', scanlog: 'navBtnScanlog', approval: 'navBtnApproval', profil: 'navBtnProfil' };
+      Object.keys(btnMap).forEach(k => {
+        const el = document.getElementById(btnMap[k]);
+        if (!el) return;
+        if (k === tab) {
+          el.classList.add('text-emerald-700', 'font-bold');
+          el.classList.remove('text-slate-500', 'font-semibold');
+        } else {
+          el.classList.remove('text-emerald-700', 'font-bold');
+          el.classList.add('text-slate-500', 'font-semibold');
+        }
+      });
+      if (tab === 'scanlog') renderPersonalScanlog();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderHomeMiniStats() {
+      const box = document.getElementById('homeMiniStats');
+      if (!box) return;
+      const month = (pState.todayStr || formatLocalIsoDate(new Date())).slice(0, 7);
+      const recs = (pState.presensi || []).filter(r => String(r.Tanggal || '').startsWith(month));
+      const hadir = recs.filter(r => /hadir|izin|cuti|sakit/i.test(r.Status_Kehadiran || '')).length;
+      const telat = recs.filter(r => /telat|tam|pa|tak/i.test(r.Status_Kehadiran || '')).length;
+      const alpha = recs.filter(r => /alpha/i.test(r.Status_Kehadiran || '')).length;
+      const cutiPending = (pState.cuti || []).filter(c => /menunggu/i.test(c.Status_Approval || '')).length;
+      box.innerHTML = `
+        <div class="p-1.5 rounded-xl bg-emerald-50 min-w-0"><div class="text-sm font-extrabold text-emerald-700">${hadir}</div><div class="text-[9px] text-slate-600 truncate">Hadir/Izin</div></div>
+        <div class="p-1.5 rounded-xl bg-amber-50 min-w-0"><div class="text-sm font-extrabold text-amber-700">${telat}</div><div class="text-[9px] text-slate-600 truncate">Telat/Anom</div></div>
+        <div class="p-1.5 rounded-xl bg-rose-50 min-w-0"><div class="text-sm font-extrabold text-rose-700">${alpha}</div><div class="text-[9px] text-slate-600 truncate">Alpha</div></div>
+        <div class="p-1.5 rounded-xl bg-sky-50 min-w-0"><div class="text-sm font-extrabold text-sky-700">${cutiPending}</div><div class="text-[9px] text-slate-600 truncate">Cuti Wait</div></div>
+      `;
+    }
+
+    function computeMobileWorkingDays(t1, t2) {
+      if (!t1 || !t2 || t2 < t1) return 0;
+      const workDows = pState.activeRole?.hariKerja || [1, 2, 3, 4, 5];
+      const liburs = pState.hariLibur || [];
+      const unitName = pState.pegawai?.Unit_Kerja || '';
+      const d = parseLocalIsoDate(t1);
+      const end = parseLocalIsoDate(t2);
+      if (!d || !end) return 0;
+      let cnt = 0, guard = 0;
+      while (d <= end && guard < 180) {
+        guard++;
+        const iso = formatLocalIsoDate(d);
+        const isLib = liburs.some(l => l.Tanggal === iso && (!l.Unit_Berlaku || l.Unit_Berlaku === 'Semua Unit' || l.Unit_Berlaku === unitName));
+        if (workDows.includes(d.getDay()) && !isLib) cnt++;
+        d.setDate(d.getDate() + 1);
+      }
+      return cnt || 1;
+    }
+
+    function openMobileCutiModal() {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Pengajuan form cuti/izin hanya dapat dilakukan oleh akun ID Pegawai (NIP).', 'info');
+        return;
+      }
+      const today = pState.todayStr || formatLocalIsoDate(new Date());
+      document.getElementById('mCutiMulai').value = today;
+      document.getElementById('mCutiSelesai').value = today;
+      document.getElementById('mCutiAlasan').value = '';
+      document.getElementById('mCutiBuktiData').value = '';
+      updateMobileCutiDays();
+      document.getElementById('mobileCutiModal').classList.remove('hidden');
+    }
+
+    function closeMobileCutiModal() {
+      document.getElementById('mobileCutiModal').classList.add('hidden');
+    }
+
+    function updateMobileCutiDays() {
+      const t1 = document.getElementById('mCutiMulai')?.value || '';
+      const t2 = document.getElementById('mCutiSelesai')?.value || '';
+      const box = document.getElementById('mCutiDurasiBox');
+      if (!box) return;
+      if (!t1 || !t2 || t2 < t1) {
+        box.innerText = 'Pastikan rentang tanggal valid.';
+        return;
+      }
+      const days = computeMobileWorkingDays(t1, t2);
+      box.innerHTML = `Durasi Efektif: <strong>${days} Hari Kerja</strong>`;
+    }
+
+    function handleMobileCutiBuktiChange(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { document.getElementById('mCutiBuktiData').value = ev.target.result || ''; };
+      reader.readAsDataURL(file);
+    }
+
+    async function submitMobileCutiForm(e) {
+      e.preventDefault();
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Pengajuan form cuti/izin hanya dapat dilakukan oleh akun ID Pegawai.', 'warning');
+        return;
+      }
+      const t1 = document.getElementById('mCutiMulai').value;
+      const t2 = document.getElementById('mCutiSelesai').value;
+      if (t2 < t1) {
+        Swal.fire('Tanggal Salah', 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'warning');
+        return;
+      }
+      const days = computeMobileWorkingDays(t1, t2);
+      const deviceId = await ensurePersistentDeviceId();
+      const payload = {
+        user: pSessionUser,
+        deviceId: deviceId,
+        clientTxId: 'TX-CUT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        clientTimestamp: new Date().toISOString(),
+        jenis: document.getElementById('mCutiJenis').value,
+        tglMulai: t1,
+        tglSelesai: t2,
+        jumlahHari: days,
+        alasan: document.getElementById('mCutiAlasan').value.trim(),
+        buktiData: document.getElementById('mCutiBuktiData').value || ''
+      };
+      if (isLiveBackend) {
+        const finalizeQueuedCuti = async (reasonMsg) => {
+          await enqueueOutboxItem('cuti', payload, `Pengajuan ${payload.jenis} (${t1})`);
+          closeMobileCutiModal();
+          Swal.fire('Tersimpan Aman di HP', `Pengajuan ${payload.jenis} disimpan di antrean HP. ${reasonMsg}`, 'info');
+        };
+        if (!navigator.onLine) {
+          await finalizeQueuedCuti('Akan dikirim otomatis saat perangkat online.');
+          return;
+        }
+        Swal.fire({ title: 'Mengirim Pengajuan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+          const res = await sendLiveActionRequest('cuti', payload);
+          if (res && res.forceLogout) {
+            await logoutPersonal(true);
+            Swal.fire('Sesi Berakhir', res.error || 'Perangkat telah di-reset Admin.', 'warning');
+            return;
+          }
+          if (res && res.success) {
+            closeMobileCutiModal();
+            refreshPersonalData(false);
+            Swal.fire('Terkirim', res.message, 'success');
+          } else if (res && res.retryable) {
+            await finalizeQueuedCuti('Server sedang sibuk. Sistem akan mengirim ulang otomatis bertahap.');
+          } else {
+            Swal.fire('Gagal', res?.error || 'Gagal mengirim cuti.', 'error');
+          }
+        } catch (err) {
+          if (err && err.isNetworkError) {
+            await finalizeQueuedCuti('Koneksi terputus/sibuk. Sistem akan mengirim ulang otomatis bertahap.');
+          } else {
+            Swal.fire('Error', err?.message || 'Gagal mengirim cuti.', 'error');
+          }
+        }
+      } else {
+        const db = getDemoDB();
+        db.cuti.unshift({
+          ID_Cuti: 'CUT-' + Date.now().toString().slice(-4),
+          ID_Pegawai: pState.pegawai.ID_Pegawai, Nama_Pegawai: pState.pegawai.Nama_Lengkap, Unit_Kerja: pState.pegawai.Unit_Kerja,
+          Jenis_Cuti: payload.jenis, Tgl_Mulai: t1, Tgl_Selesai: t2, Jumlah_Hari: days,
+          Alasan: payload.alasan, Status_Approval: 'Menunggu Persetujuan', Tgl_Pengajuan: pState.todayStr, Link_Bukti: payload.buktiData
+        });
+        saveDemoDB(db);
+        closeMobileCutiModal();
+        refreshPersonalData(false);
+        Swal.fire('Terkirim', 'Pengajuan cuti dikirim ke pimpinan.', 'success');
+      }
+    }
+
+    function renderPersonalCutiList() {
+      const box = document.getElementById('mobileCutiList');
+      if (!box) return;
+      const list = pState.cuti || [];
+      box.innerHTML = list.length ? list.map(c => {
+        const ok = c.Status_Approval === 'Disetujui';
+        const rej = /ditolak/i.test(c.Status_Approval || '');
+        const badgeCls = ok ? 'bg-emerald-100 text-emerald-800' : (rej ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');
+        return `
+          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1.5 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-teal-800 min-w-0 break-words">${c.Jenis_Cuti}</div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${c.Status_Approval}</span>
+            </div>
+            <div class="font-mono text-[11px] text-slate-600">${c.Tgl_Mulai} s.d ${c.Tgl_Selesai} &bull; <strong>${c.Jumlah_Hari} Hari</strong></div>
+            <div class="text-slate-500 break-words">${c.Alasan || '-'}</div>
+            ${c.Catatan_Pimpinan ? `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 break-words"><strong>Catatan Pimpinan:</strong> ${c.Catatan_Pimpinan}</div>` : ''}
+            ${c.Link_Bukti ? `<a href="${c.Link_Bukti}" target="_blank" class="inline-block text-[11px] font-bold text-teal-700 underline">Lihat Lampiran Bukti</a>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 pt-0.5">
+              <span>Diajukan: ${c.Tgl_Pengajuan || '-'}</span>
+              ${c.Approved_By ? `<span>Diproses: ${c.Approved_By}${c.Approved_At ? ' (' + c.Approved_At + ')' : ''}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada riwayat pengajuan cuti atau izin.</div>`;
+    }
+
+    function openMobilePinjamanModal() {
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Pengajuan pinjaman hanya dapat dilakukan oleh akun ID Pegawai (NIP).', 'info');
+        return;
+      }
+      document.getElementById('mPinjJumlah').value = '';
+      document.getElementById('mPinjTenor').value = '6';
+      document.getElementById('mPinjBulanMulai').value = (pState.todayStr || formatLocalIsoDate(new Date())).slice(0, 7);
+      document.getElementById('mPinjKeperluan').value = '';
+      updateMobilePinjamanPreview();
+      document.getElementById('mobilePinjamanModal')?.classList.remove('hidden');
+    }
+
+    function closeMobilePinjamanModal() {
+      document.getElementById('mobilePinjamanModal')?.classList.add('hidden');
+    }
+
+    function parsePinjamanNominalPersonal(val) {
+      const digits = String(val || '').replace(/[^0-9]/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function formatPinjamanRibuanInput(el) {
+      if (!el) return;
+      const digits = String(el.value || '').replace(/[^0-9]/g, '');
+      if (!digits) {
+        el.value = '';
+        return;
+      }
+      el.value = Number(digits).toLocaleString('id-ID');
+    }
+
+    function updateMobilePinjamanPreview() {
+      const jml = Math.max(0, parsePinjamanNominalPersonal(document.getElementById('mPinjJumlah')?.value));
+      const tenor = Math.max(1, Number(document.getElementById('mPinjTenor')?.value || 1));
+      const cic = Math.ceil(jml / tenor);
+      const box = document.getElementById('mPinjCicilanBox');
+      if (box) box.innerText = `Estimasi potongan gaji per bulan: ${formatNominalPersonal(cic)} (${tenor} bulan)`;
+    }
+
+    async function submitMobilePinjamanForm(e) {
+      e.preventDefault();
+      if (!canSelfServiceSession()) {
+        Swal.fire('Khusus ID Pegawai', 'Pengajuan pinjaman hanya dapat dilakukan oleh akun ID Pegawai.', 'warning');
+        return;
+      }
+      const jumlah = Math.max(0, parsePinjamanNominalPersonal(document.getElementById('mPinjJumlah')?.value));
+      const tenor = Math.max(1, Number(document.getElementById('mPinjTenor')?.value || 1));
+      const bulanMulai = document.getElementById('mPinjBulanMulai')?.value || formatLocalIsoDate(new Date()).slice(0, 7);
+      const keperluan = document.getElementById('mPinjKeperluan')?.value.trim() || '';
+      if (jumlah < 50000) {
+        Swal.fire('Nominal Terlalu Kecil', 'Masukkan nominal pinjaman minimal Rp 50.000.', 'warning');
+        return;
+      }
+      const deviceId = await ensurePersistentDeviceId();
+      const payload = {
+        user: pSessionUser,
+        deviceId: deviceId,
+        clientTxId: 'TX-PIN-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        clientTimestamp: new Date().toISOString(),
+        jumlahPinjaman: jumlah,
+        tenorBulan: tenor,
+        bulanMulai: bulanMulai,
+        keperluan: keperluan
+      };
+
+      if (isLiveBackend) {
+        const finalizeQueuedPinj = async (reasonMsg) => {
+          await enqueueOutboxItem('pinjaman', payload, `Pengajuan Pinjaman ${formatNominalPersonal(jumlah)}`);
+          closeMobilePinjamanModal();
+          Swal.fire('Tersimpan di Antrean HP', `Pengajuan pinjaman disimpan di antrean HP. ${reasonMsg}`, 'info');
+        };
+        if (!navigator.onLine) {
+          await finalizeQueuedPinj('Akan dikirim otomatis saat perangkat online.');
+          return;
+        }
+        Swal.fire({ title: 'Mengirim Pengajuan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+          const res = await sendLiveActionRequest('pinjaman', payload);
+          if (res && res.forceLogout) {
+            await logoutPersonal(true);
+            Swal.fire('Sesi Berakhir', res.error || 'Perangkat telah di-reset Admin.', 'warning');
+            return;
+          }
+          if (res && res.success) {
+            closeMobilePinjamanModal();
+            refreshPersonalData(false);
+            Swal.fire('Terkirim', res.message || 'Pengajuan pinjaman dikirim ke Atasan Langsung.', 'success');
+          } else if (res && res.retryable) {
+            await finalizeQueuedPinj('Server sedang sibuk. Sistem akan mengirim ulang otomatis bertahap.');
+          } else {
+            Swal.fire('Gagal', res?.error || 'Gagal mengirim pengajuan pinjaman.', 'error');
+          }
+        } catch (err) {
+          if (err && err.isNetworkError) {
+            await finalizeQueuedPinj('Koneksi terputus/sibuk. Sistem akan mengirim ulang otomatis bertahap.');
+          } else {
+            Swal.fire('Error', err?.message || 'Gagal mengirim pengajuan pinjaman.', 'error');
+          }
+        }
+      } else {
+        const db = getDemoDB();
+        if (!Array.isArray(db.pinjaman)) db.pinjaman = [];
+        db.pinjaman.unshift({
+          ID_Pinjaman: 'PIN-' + Date.now().toString().slice(-4),
+          Tgl_Pengajuan: pState.todayStr,
+          ID_Pegawai: pState.pegawai.ID_Pegawai,
+          Nama_Pegawai: pState.pegawai.Nama_Lengkap,
+          Unit_Kerja: pState.pegawai.Unit_Kerja,
+          Jumlah_Pinjaman: jumlah,
+          Tenor_Bulan: tenor,
+          Cicilan_Per_Bulan: Math.ceil(jumlah / tenor),
+          Total_Terbayar: 0,
+          Sisa_Pinjaman: jumlah,
+          Cicilan_Terbayar: 0,
+          Bulan_Mulai_Potong: bulanMulai,
+          Keperluan: keperluan,
+          Status_Pinjaman: 'Menunggu Approval Atasan',
+          Riwayat_Cicilan_JSON: '[]'
+        });
+        saveDemoDB(db);
+        closeMobilePinjamanModal();
+        refreshPersonalData(false);
+        Swal.fire('Terkirim', 'Pengajuan pinjaman dikirim ke Atasan Langsung.', 'success');
+      }
+    }
+
+    function renderPersonalPinjamanList() {
+      const box = document.getElementById('mobilePinjamanList');
+      const totalSisaEl = document.getElementById('mobilePinjTotalSisa');
+      const cicBulanEl = document.getElementById('mobilePinjCicilanBulan');
+      const countEl = document.getElementById('mobilePinjCountSummary');
+      const list = pState.pinjaman || [];
+
+      const aktif = list.filter(p => p.Status_Pinjaman === 'Aktif');
+      const proses = list.filter(p => /menunggu/i.test(String(p.Status_Pinjaman || '')));
+      const totalSisa = aktif.reduce((a, p) => a + (Number(p.Sisa_Pinjaman) || 0), 0);
+      const totalCicBulan = aktif.reduce((a, p) => a + Math.min(Number(p.Cicilan_Per_Bulan) || 0, Number(p.Sisa_Pinjaman) || 0), 0);
+
+      if (totalSisaEl) totalSisaEl.innerText = formatNominalPersonal(totalSisa);
+      if (cicBulanEl) cicBulanEl.innerText = formatNominalPersonal(totalCicBulan);
+      if (countEl) countEl.innerText = `${aktif.length} Aktif • ${proses.length} Proses`;
+      if (!box) return;
+
+      box.innerHTML = list.length ? list.map(p => {
+        const st = String(p.Status_Pinjaman || '');
+        const badgeCls = st === 'Aktif' ? 'bg-emerald-100 text-emerald-800'
+          : (st === 'Lunas' ? 'bg-sky-100 text-sky-800'
+            : (/ditolak/i.test(st) ? 'bg-rose-100 text-rose-800'
+              : (st === 'Menunggu Proses Keuangan' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800')));
+        const jml = Number(p.Jumlah_Pinjaman) || 0;
+        const bayar = Number(p.Total_Terbayar) || 0;
+        const sisa = Number(p.Sisa_Pinjaman) || 0;
+        const pct = jml > 0 ? Math.min(100, Math.round((bayar / jml) * 100)) : 0;
+        let hist = [];
+        try {
+          hist = typeof p.Riwayat_Cicilan_JSON === 'string' ? JSON.parse(p.Riwayat_Cicilan_JSON || '[]') : (Array.isArray(p.Riwayat_Cicilan_JSON) ? p.Riwayat_Cicilan_JSON : []);
+        } catch (e) { hist = []; }
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-slate-800 font-mono">${p.ID_Pinjaman || '-'}</div>
+                <div class="text-[10px] text-slate-500">Diajukan: ${p.Tgl_Pengajuan || '-'}</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${st}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl">
+              <div>
+                <span class="text-[10px] text-slate-500 block">Pinjaman (${p.Tenor_Bulan || 1} Bln)</span>
+                <strong class="font-mono text-slate-800">${formatNominalPersonal(jml)}</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-500 block">Sisa Pinjaman</span>
+                <strong class="font-mono ${sisa > 0 ? 'text-rose-700' : 'text-emerald-700'}">${formatNominalPersonal(sisa)}</strong>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-500 block">Cicilan / Bln</span>
+                <strong class="font-mono text-slate-700">${formatNominalPersonal(p.Cicilan_Per_Bulan)}</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-500 block">Terbayar (${p.Cicilan_Terbayar || 0}/${p.Tenor_Bulan || 1})</span>
+                <strong class="font-mono text-emerald-700">${formatNominalPersonal(bayar)}</strong>
+              </div>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-600" style="width:${pct}%"></div>
+            </div>
+            <div class="text-[11px] text-slate-600 break-words"><strong>Keperluan:</strong> ${p.Keperluan || '-'}</div>
+            <div class="flex flex-wrap gap-1 text-[9.5px]">
+              <span class="px-1.5 py-0.5 rounded ${p.Approved_Atasan_By ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-500'}">1. Atasan: ${p.Approved_Atasan_By || 'Wait'}</span>
+              <span class="px-1.5 py-0.5 rounded ${p.Approved_SDM_By ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-slate-100 text-slate-500'}">2. Kabag SDM: ${p.Approved_SDM_By || 'Wait'}</span>
+              <span class="px-1.5 py-0.5 rounded ${p.Approved_Keu_By ? 'bg-indigo-50 text-indigo-700 font-bold' : 'bg-slate-100 text-slate-500'}">3. Keuangan: ${p.Approved_Keu_By || 'Wait'}</span>
+            </div>
+            ${p.Catatan_Proses ? `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] text-slate-600">${p.Catatan_Proses}</div>` : ''}
+            ${hist.length ? `
+              <div class="pt-1.5 border-t border-slate-100 space-y-1">
+                <div class="text-[10px] font-bold text-slate-500 uppercase">Riwayat Cicilan (${hist.length})</div>
+                ${hist.slice(-4).reverse().map(h => `
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-slate-600">${h.bulan || h.tanggal} &bull; ${h.sumber || 'Payroll'}</span>
+                    <span class="font-mono font-bold text-emerald-700">-${formatNominalPersonal(h.nominal)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada riwayat pinjaman karyawan.</div>`;
+    }
+
+    function formatLocalIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLocalIsoDate(ymd) {
+      const parts = String(ymd || '').split('-').map(Number);
+      if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function escapeScanlogHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatScanlogDayLabel(iso) {
+      const dt = parseLocalIsoDate(iso);
+      if (!dt) return iso || '-';
+      const hariNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const blnNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${hariNames[dt.getDay()]}, ${String(dt.getDate()).padStart(2, '0')} ${blnNames[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    let scanlogDetailCache = [];
+
+    function formatScanlogCompactDate(iso) {
+      const dt = parseLocalIsoDate(iso);
+      if (!dt) return { dateTxt: iso || '-', dayTxt: '' };
+      const shortDays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const blnNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+      return {
+        dateTxt: `${String(dt.getDate()).padStart(2, '0')} ${blnNames[dt.getMonth()]}`,
+        dayTxt: shortDays[dt.getDay()] || ''
+      };
+    }
+
+    function parseScanlogTimeMinutes(tStr) {
+      const m = String(tStr || '').trim().match(/^(\d{1,2})[:.](\d{2})/);
+      if (!m) return null;
+      return (Number(m[1]) * 60) + Number(m[2]);
+    }
+
+    function formatWorkDaysLabel(dows) {
+      const shortNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const sorted = Array.from(new Set(dows || [1, 2, 3, 4, 5])).sort((a, b) => a - b);
+      if (!sorted.length) return '-';
+      return sorted.map(d => shortNames[d] || '').filter(Boolean).join(', ');
+    }
+
+    function ensureScanlogFilterDates(forceReset) {
+      const fromEl = document.getElementById('scanlogFromFilter');
+      const toEl = document.getElementById('scanlogToFilter');
+      if (!fromEl || !toEl) return;
+      const todayIso = pState.todayStr || formatLocalIsoDate(new Date());
+      const monthStart = todayIso.slice(0, 7) + '-01';
+      if (forceReset || (!fromEl.value && !fromEl.dataset.userEdited)) fromEl.value = monthStart;
+      if (forceReset || (!toEl.value && !toEl.dataset.userEdited)) toEl.value = todayIso;
+    }
+
+    function onScanlogFilterChanged() {
+      const fromEl = document.getElementById('scanlogFromFilter');
+      const toEl = document.getElementById('scanlogToFilter');
+      if (fromEl) fromEl.dataset.userEdited = '1';
+      if (toEl) toEl.dataset.userEdited = '1';
+      renderPersonalScanlog();
+    }
+
+    function setScanlogPreset(mode) {
+      const fromEl = document.getElementById('scanlogFromFilter');
+      const toEl = document.getElementById('scanlogToFilter');
+      if (!fromEl || !toEl) return;
+      const todayIso = pState.todayStr || formatLocalIsoDate(new Date());
+      const endDt = parseLocalIsoDate(todayIso) || new Date();
+      let startIso = todayIso.slice(0, 7) + '-01';
+      if (mode === '7d') {
+        const s = new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate() - 6);
+        startIso = formatLocalIsoDate(s);
+      } else if (mode === '30d') {
+        const s = new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate() - 29);
+        startIso = formatLocalIsoDate(s);
+      }
+      fromEl.value = startIso;
+      toEl.value = todayIso;
+      fromEl.dataset.userEdited = '1';
+      toEl.dataset.userEdited = '1';
+      renderPersonalScanlog();
+    }
+
+    function findHolidayForScanlogDate(iso, unitName) {
+      const liburs = pState.hariLibur || [];
+      return liburs.find(l => {
+        if (String(l.Tanggal || '').slice(0, 10) !== iso) return false;
+        const u = String(l.Unit_Berlaku || '').trim();
+        return !u || u === 'Semua Unit' || u === unitName;
+      }) || null;
+    }
+
+    function openScanlogDetailModal(idx) {
+      const d = scanlogDetailCache[idx];
+      if (!d) return;
+      const lines = [
+        `<div class="text-left text-xs space-y-2">`,
+        `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-2 font-mono">`,
+        `<div><div class="text-[10px] font-sans text-slate-500">Check In</div><strong class="text-emerald-700">${escapeScanlogHtml(d.checkIn || '-')}</strong>${d.inTag ? ` <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans font-bold">${escapeScanlogHtml(d.inTag)}</span>` : ''}</div>`,
+        `<div><div class="text-[10px] font-sans text-slate-500">Check Out</div><strong class="text-teal-700">${escapeScanlogHtml(d.checkOut || '-')}</strong>${d.outTag ? ` <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans font-bold">${escapeScanlogHtml(d.outTag)}</span>` : ''}</div>`,
+        `</div>`,
+        `<div><span class="font-bold text-slate-700">Status:</span> ${escapeScanlogHtml(d.statusLabel || '-')}</div>`,
+        d.note ? `<div><span class="font-bold text-slate-700">Keterangan:</span> ${escapeScanlogHtml(d.note)}</div>` : '',
+        d.source ? `<div><span class="font-bold text-slate-700">Sumber:</span> ${escapeScanlogHtml(d.source)}</div>` : '',
+        d.validation ? `<div><span class="font-bold text-amber-700">Validasi:</span> ${escapeScanlogHtml(d.validation)}</div>` : '',
+        `</div>`
+      ].filter(Boolean).join('');
+      Swal.fire({
+        title: escapeScanlogHtml(d.fullDayLabel || d.iso),
+        html: lines,
+        confirmButtonText: 'Tutup',
+        confirmButtonColor: '#065f46'
+      });
+    }
+
+    function analyzeScanlogRecord(r, iso, todayIso, role, holidayHit, isWorkDay) {
+      const statusStr = String(r.Status_Kehadiran || 'Hadir').trim();
+      const ketStr = String(r.Keterangan || '').trim();
+      const combined = `${statusStr} ${ketStr}`;
+      const inTime = (r.Jam_Masuk && String(r.Jam_Masuk).trim() !== '-') ? String(r.Jam_Masuk).trim() : '-';
+      const outTime = (r.Jam_Pulang && String(r.Jam_Pulang).trim() !== '-') ? String(r.Jam_Pulang).trim() : '-';
+
+      const schedInM = parseScanlogTimeMinutes(role.jamMasuk || '07:00');
+      const schedOutM = parseScanlogTimeMinutes(role.jamPulang || '15:30');
+      const tolM = Number(role.toleransiMenit || 0);
+      const inM = parseScanlogTimeMinutes(inTime);
+      const outM = parseScanlogTimeMinutes(outTime);
+
+      let inTag = '';
+      if (inTime === '-' && (/\btam\b|tidak absen masuk/i.test(combined) || outTime !== '-')) {
+        inTag = 'TAM';
+      } else if (/telat/i.test(combined) || (inM !== null && schedInM !== null && inM > schedInM + tolM)) {
+        const lateM = Number(r.Menit_Selisih) > 0 ? Number(r.Menit_Selisih) : ((inM !== null && schedInM !== null && inM > schedInM) ? (inM - schedInM) : 0);
+        inTag = lateM > 0 ? `Telat ${lateM}m` : 'Telat';
+      }
+
+      let outTag = '';
+      if (outTime === '-' && (/\btak\b|tidak absen keluar|pulang kosong/i.test(combined) || (inTime !== '-' && iso < todayIso))) {
+        outTag = 'TAK';
+      } else if (/\bpa\b|pulang awal/i.test(combined) || (outM !== null && schedOutM !== null && outM < schedOutM)) {
+        const earlyM = (outM !== null && schedOutM !== null && outM < schedOutM) ? (schedOutM - outM) : 0;
+        outTag = earlyM > 0 ? `PA ${earlyM}m` : 'PA';
+      }
+
+      const isAlpha = /alpha|ditolak/i.test(statusStr);
+      const isCuti = /cuti|izin|sakit|dinas/i.test(statusStr);
+      const isLib = /libur/i.test(statusStr);
+      const hasAnom = !!(inTag || outTag || /telat|tam|pa|tak/i.test(statusStr));
+
+      let ketMain = statusStr;
+      let ketSub = ketStr && ketStr !== '-' ? ketStr : (r.Sumber_Absen || '');
+      let rowBg = 'bg-white';
+      let badgeCls = 'bg-emerald-100 text-emerald-800';
+
+      if (isAlpha) {
+        ketMain = /ditolak/i.test(statusStr) ? 'Alpha (Ditolak)' : 'Alpha';
+        badgeCls = 'bg-rose-100 text-rose-800';
+        rowBg = 'bg-rose-50/40';
+      } else if (isCuti) {
+        badgeCls = 'bg-sky-100 text-sky-800';
+        rowBg = 'bg-sky-50/30';
+      } else if (isLib || holidayHit) {
+        ketMain = holidayHit ? `Libur: ${holidayHit.Nama_Hari_Libur || 'Nasional'}` : statusStr;
+        badgeCls = 'bg-indigo-100 text-indigo-800';
+        rowBg = 'bg-indigo-50/30';
+      } else if (hasAnom) {
+        const tags = [inTag, outTag].filter(Boolean);
+        ketMain = tags.length ? tags.join(' • ') : statusStr;
+        badgeCls = 'bg-amber-100 text-amber-800';
+        rowBg = 'bg-amber-50/30';
+      } else {
+        ketMain = 'Hadir';
+        if (!ketSub || ketSub === 'Dalam radius GPS') ketSub = r.Sumber_Absen || 'Mesin Finger';
+      }
+
+      const cleanValidasi = (r.Status_Validasi && r.Status_Validasi !== 'Valid' && !/menunggu/i.test(r.Status_Validasi))
+        ? String(r.Status_Validasi).trim()
+        : '';
+
+      if (!isWorkDay && !holidayHit && !isLib) {
+        ketSub = ketSub ? `${ketSub} • Luar jadwal` : 'Luar jadwal';
+      }
+      if (cleanValidasi) {
+        ketSub = cleanValidasi;
+      }
+
+      return {
+        inTime, outTime, inTag, outTag, ketMain, ketSub, rowBg, badgeCls,
+        bucket: isAlpha ? 'alpha' : (hasAnom ? 'anom' : (isLib ? 'libur' : 'hadir')),
+        detail: {
+          iso,
+          fullDayLabel: formatScanlogDayLabel(iso),
+          checkIn: inTime,
+          checkOut: outTime,
+          inTag,
+          outTag,
+          statusLabel: statusStr,
+          note: ketStr || '-',
+          source: r.Sumber_Absen || 'Mesin Finger',
+          validation: cleanValidasi
+        }
+      };
+    }
+
+    function renderScanlogTableRowHtml(idx, iso, inTime, outTime, inTag, outTag, ketMain, ketSub, rowBg, badgeCls) {
+      const compact = formatScanlogCompactDate(iso);
+      const inTagHtml = inTag ? `<div class="mt-0.5"><span class="inline-block px-1 py-0.5 rounded bg-amber-100 text-amber-800 font-sans text-[9px] font-bold leading-none">${escapeScanlogHtml(inTag)}</span></div>` : '';
+      const outTagHtml = outTag ? `<div class="mt-0.5"><span class="inline-block px-1 py-0.5 rounded bg-amber-100 text-amber-800 font-sans text-[9px] font-bold leading-none">${escapeScanlogHtml(outTag)}</span></div>` : '';
+      const subHtml = ketSub ? `<div class="text-[9.5px] text-slate-500 leading-tight mt-0.5 line-clamp-2 break-words">${escapeScanlogHtml(ketSub)}</div>` : '';
+      return `
+        <tr onclick="openScanlogDetailModal(${idx})" class="${rowBg} hover:bg-emerald-50/40 active:bg-emerald-50 cursor-pointer transition">
+          <td class="px-2 py-2 align-top">
+            <div class="font-bold text-slate-800 leading-tight">${escapeScanlogHtml(compact.dateTxt)}</div>
+            <div class="text-[9.5px] font-semibold text-slate-400 leading-tight">${escapeScanlogHtml(compact.dayTxt)}</div>
+          </td>
+          <td class="px-1.5 py-2 text-center align-top font-mono">
+            <div class="font-bold ${inTime === '-' ? 'text-slate-400' : 'text-emerald-700'} leading-tight">${escapeScanlogHtml(inTime)}</div>
+            ${inTagHtml}
+          </td>
+          <td class="px-1.5 py-2 text-center align-top font-mono">
+            <div class="font-bold ${outTime === '-' ? 'text-slate-400' : 'text-teal-700'} leading-tight">${escapeScanlogHtml(outTime)}</div>
+            ${outTagHtml}
+          </td>
+          <td class="px-2 py-2 align-top">
+            <span class="inline-block px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-tight break-words ${badgeCls}">${escapeScanlogHtml(ketMain)}</span>
+            ${subHtml}
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderPersonalScanlog() {
+      const box = document.getElementById('mobileScanlogList');
+      const sumBox = document.getElementById('scanlogMonthSummary');
+      const metaBox = document.getElementById('scanlogScheduleMeta');
+      if (!box) return;
+
+      ensureScanlogFilterDates(false);
+      const fromStr = document.getElementById('scanlogFromFilter')?.value || '';
+      const toStr = document.getElementById('scanlogToFilter')?.value || '';
+      const role = pState.activeRole || {};
+      const workDows = Array.isArray(role.hariKerja) && role.hariKerja.length ? role.hariKerja : [1, 2, 3, 4, 5];
+      const unitName = pState.pegawai?.Unit_Kerja || '';
+      const todayIso = pState.todayStr || formatLocalIsoDate(new Date());
+
+      if (metaBox) {
+        metaBox.innerHTML = `
+          <span>Jadwal: <strong class="text-slate-700">${escapeScanlogHtml(formatWorkDaysLabel(workDows))}</strong> (${escapeScanlogHtml(role.jamMasuk || '07:00')}–${escapeScanlogHtml(role.jamPulang || '15:30')})</span>
+          <span class="font-semibold text-emerald-700">${escapeScanlogHtml(role.namaRole || unitName || 'Reguler')}</span>
+        `;
+      }
+
+      const startDt = parseLocalIsoDate(fromStr);
+      const endDt = parseLocalIsoDate(toStr);
+      if (!startDt || !endDt) {
+        if (sumBox) sumBox.innerHTML = '';
+        box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Pilih tanggal Dari dan Sampai untuk menampilkan laporan scanlog.</div>`;
+        return;
+      }
+      if (startDt > endDt) {
+        if (sumBox) sumBox.innerHTML = '';
+        box.innerHTML = `<div class="bg-rose-50 rounded-2xl p-4 text-center text-xs font-semibold text-rose-700 border border-rose-200">Tanggal "Dari" tidak boleh lebih besar dari tanggal "Sampai".</div>`;
+        return;
+      }
+
+      const presensiByDate = {};
+      (pState.presensi || []).forEach(r => {
+        const key = String(r.Tanggal || '').slice(0, 10);
+        if (!key) return;
+        if (!presensiByDate[key]) presensiByDate[key] = [];
+        presensiByDate[key].push(r);
+      });
+      const allCutis = pState.cuti || [];
+      const approvedCutis = allCutis.filter(c => /disetujui/i.test(c.Status_Approval || ''));
+      const pendingCutis = allCutis.filter(c => /menunggu/i.test(c.Status_Approval || ''));
+      const rejectedCutis = allCutis.filter(c => /ditolak/i.test(c.Status_Approval || ''));
+
+      let cntHadir = 0, cntAnom = 0, cntAlpha = 0, cntLibur = 0;
+      const rows = [];
+      scanlogDetailCache = [];
+      const cur = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate());
+      let guard = 0;
+      const MAX_DAYS = 366;
+
+      while (cur <= endDt && guard < MAX_DAYS) {
+        guard++;
+        const iso = formatLocalIsoDate(cur);
+        const dayLabel = formatScanlogDayLabel(iso);
+        const isWorkDay = workDows.includes(cur.getDay());
+        const holidayHit = findHolidayForScanlogDate(iso, unitName);
+        const dayRecs = presensiByDate[iso] || [];
+        const matchCutiFn = c => c.Tgl_Mulai && c.Tgl_Selesai && String(c.Tgl_Mulai).slice(0, 10) <= iso && iso <= String(c.Tgl_Selesai).slice(0, 10);
+        const cutiHit = approvedCutis.find(matchCutiFn);
+        const pendingCutiHit = !cutiHit ? pendingCutis.find(matchCutiFn) : null;
+        const rejectedCutiHit = (!cutiHit && !pendingCutiHit) ? rejectedCutis.find(matchCutiFn) : null;
+
+        if (dayRecs.length > 0) {
+          dayRecs.forEach(r => {
+            const parsed = analyzeScanlogRecord(r, iso, todayIso, role, holidayHit, isWorkDay);
+            if (parsed.bucket === 'alpha') cntAlpha++;
+            else if (parsed.bucket === 'anom') cntAnom++;
+            else if (parsed.bucket === 'libur') cntLibur++;
+            else cntHadir++;
+            const idx = scanlogDetailCache.length;
+            scanlogDetailCache.push(parsed.detail);
+            rows.push(renderScanlogTableRowHtml(idx, iso, parsed.inTime, parsed.outTime, parsed.inTag, parsed.outTag, parsed.ketMain, parsed.ketSub, parsed.rowBg, parsed.badgeCls));
+          });
+        } else if (holidayHit) {
+          cntLibur++;
+          const libTitle = holidayHit.Nama_Hari_Libur || 'Hari Libur';
+          const libJenis = holidayHit.Jenis || 'Kalender Libur';
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: libJenis, note: `${libTitle}${holidayHit.Keterangan ? ' • ' + holidayHit.Keterangan : ''}`, source: 'Kalender Libur', validation: ''
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', `Libur: ${libTitle}`, libJenis, 'bg-indigo-50/40', 'bg-indigo-100 text-indigo-800'));
+        } else if (!isWorkDay) {
+          cntLibur++;
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: 'Libur Kerja', note: `Hari libur sesuai jadwal kerja (${role.namaRole || 'Unit'}).`, source: 'Jadwal Kerja', validation: ''
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', 'Libur Kerja', 'Sesuai jadwal', 'bg-slate-50/70', 'bg-slate-200 text-slate-700'));
+        } else if (cutiHit) {
+          cntHadir++;
+          const cutiType = cutiHit.Jenis_Cuti || 'Cuti / Izin';
+          const cutiNote = cutiHit.Alasan || 'Disetujui';
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: `${cutiType} (Disetujui)`, note: cutiNote, source: 'Form Cuti / Izin', validation: ''
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', cutiType, cutiNote, 'bg-sky-50/40', 'bg-sky-100 text-sky-800'));
+        } else if (pendingCutiHit) {
+          cntAnom++;
+          const cutiType = pendingCutiHit.Jenis_Cuti || 'Izin / Cuti';
+          const cutiNote = pendingCutiHit.Alasan || 'Belum diproses pimpinan';
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: `Menunggu Approval ${cutiType}`, note: cutiNote, source: 'Form Cuti / Izin', validation: 'Menunggu Approval'
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', `Menunggu Approval ${cutiType}`, cutiNote, 'bg-amber-50/40', 'bg-amber-100 text-amber-800'));
+        } else if (iso > todayIso) {
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: 'Jadwal Kerja', note: `Jam kerja ${role.jamMasuk || '07:00'} – ${role.jamPulang || '15:30'}`, source: 'Jadwal Kerja', validation: ''
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', 'Jadwal Kerja', `${role.jamMasuk || '07:00'}–${role.jamPulang || '15:30'}`, 'bg-white opacity-75', 'bg-slate-100 text-slate-600'));
+        } else {
+          cntAlpha++;
+          const rejNote = rejectedCutiHit ? `${rejectedCutiHit.Jenis_Cuti || 'Pengajuan'} ditolak` : 'Tanpa scanlog';
+          const idx = scanlogDetailCache.length;
+          scanlogDetailCache.push({
+            iso, fullDayLabel: dayLabel, checkIn: '-', checkOut: '-', inTag: '', outTag: '',
+            statusLabel: 'Alpha', note: rejectedCutiHit ? `Pengajuan ${rejectedCutiHit.Jenis_Cuti || 'Cuti/Izin'} ditolak pimpinan.` : 'Hari kerja aktif tanpa data scan masuk / pulang maupun pengajuan izin/cuti.', source: 'Rekap Harian', validation: ''
+          });
+          rows.push(renderScanlogTableRowHtml(idx, iso, '-', '-', '', '', 'Alpha', rejNote, 'bg-rose-50/40', 'bg-rose-100 text-rose-800'));
+        }
+
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      if (sumBox) {
+        sumBox.innerHTML = `
+          <div class="p-2 rounded-xl bg-emerald-50"><div class="font-extrabold text-emerald-700">${cntHadir}</div><div class="text-[10px]">Hadir/Izin</div></div>
+          <div class="p-2 rounded-xl bg-amber-50"><div class="font-extrabold text-amber-700">${cntAnom}</div><div class="text-[10px]">Telat/Pending</div></div>
+          <div class="p-2 rounded-xl bg-rose-50"><div class="font-extrabold text-rose-700">${cntAlpha}</div><div class="text-[10px]">Alpha</div></div>
+          <div class="p-2 rounded-xl bg-indigo-50"><div class="font-extrabold text-indigo-700">${cntLibur}</div><div class="text-[10px]">Libur</div></div>
+        `;
+      }
+
+      const limitNotice = (cur <= endDt)
+        ? `<div class="px-3 py-2 bg-amber-50 border-t border-amber-200 text-[10px] font-semibold text-amber-800 text-center">Rentang terlalu panjang (dibatasi ${MAX_DAYS} hari pertama).</div>`
+        : '';
+
+      box.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[9.5px] text-slate-500 flex flex-wrap items-center justify-between gap-1">
+            <span><strong>TAM</strong>: Tdk Absen Masuk &bull; <strong>TAK</strong>: Tdk Absen Keluar &bull; <strong>PA</strong>: Pulang Awal</span>
+            <span class="text-emerald-700 font-semibold">Tap baris = detail</span>
+          </div>
+          <table class="w-full table-fixed border-collapse text-left">
+            <thead>
+              <tr class="bg-emerald-950 text-white text-[10px] font-bold uppercase tracking-wide">
+                <th class="w-[22%] px-2 py-2">Tanggal</th>
+                <th class="w-[20%] px-1.5 py-2 text-center">Check In</th>
+                <th class="w-[20%] px-1.5 py-2 text-center">Check Out</th>
+                <th class="w-[38%] px-2 py-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="mobileScanlogTbody" class="divide-y divide-slate-100 text-[11px]">
+              ${rows.join('')}
+            </tbody>
+          </table>
+          ${limitNotice}
+        </div>
+      `;
+    }
+
+    function switchApprovalSub(sub) {
+      activeApprovalSub = (sub === 'pinjaman') ? 'pinjaman' : 'cuti';
+      const b1 = document.getElementById('appSubBtnCuti');
+      const b3 = document.getElementById('appSubBtnPinj');
+      const onCls = 'py-2 px-1.5 rounded-xl bg-emerald-700 text-white truncate';
+      const offCls = 'py-2 px-1.5 rounded-xl bg-slate-100 text-slate-600 truncate';
+      if (b1) b1.className = activeApprovalSub === 'cuti' ? onCls : offCls;
+      if (b3) b3.className = activeApprovalSub === 'pinjaman' ? onCls : offCls;
+      renderApprovalQueue();
+    }
+
+    function renderApprovalQueue() {
+      const box = document.getElementById('approvalQueueList');
+      if (!box) return;
+      if (!pState.canApprove) {
+        box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Hanya akun Pimpinan / HRD / Kepala Sekolah yang memiliki menu approval.</div>`;
+        return;
+      }
+      if (activeApprovalSub === 'cuti') {
+        const list = pState.approvalCuti || [];
+        box.innerHTML = list.length ? list.map(c => `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2 text-xs">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="font-extrabold text-slate-800">${c.Nama_Pegawai}</div>
+                <div class="text-[10px] text-slate-500">${c.Unit_Kerja || '-'} &bull; ${c.Jenis_Cuti}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${c.Jumlah_Hari} Hari</span>
+            </div>
+            <div class="font-mono text-[11px] text-slate-600">${c.Tgl_Mulai} s.d ${c.Tgl_Selesai}</div>
+            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl">${c.Alasan || '-'}</div>
+            ${c.Link_Bukti ? `<a href="${c.Link_Bukti}" target="_blank" class="inline-block text-[11px] font-bold text-teal-700 underline">Lihat Lampiran Bukti</a>` : ''}
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="handleApprovalDecision('cuti','${c.ID_Cuti}',true)" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Setujui</button>
+              <button type="button" onclick="handleApprovalDecision('cuti','${c.ID_Cuti}',false)" class="py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Tolak</button>
+            </div>
+          </div>
+        `).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada pengajuan cuti/izin yang menunggu approval.</div>`;
+      } else {
+        const list = pState.approvalPinjaman || [];
+        box.innerHTML = list.length ? list.map(p => {
+          const isSdmStage = p.Status_Pinjaman === 'Menunggu Approval Kabag SDM';
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-800">${p.Nama_Pegawai}</div>
+                  <div class="text-[10px] text-slate-500">${p.Unit_Kerja || '-'} &bull; ${p.ID_Pinjaman}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">${isSdmStage ? 'Tahap 2: Kabag SDM' : 'Tahap 1: Atasan'}</span>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl flex justify-between items-center">
+                <div>
+                  <div class="text-[10px] text-slate-500">Nominal &amp; Tenor</div>
+                  <div class="font-mono font-extrabold text-slate-800">${formatNominalPersonal(p.Jumlah_Pinjaman)} (${p.Tenor_Bulan || 1} Bln)</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-slate-500">Cicilan / Bln</div>
+                  <div class="font-mono font-bold text-emerald-700">${formatNominalPersonal(p.Cicilan_Per_Bulan)}</div>
+                </div>
+              </div>
+              <div class="text-slate-600"><strong>Keperluan:</strong> ${p.Keperluan || '-'}</div>
+              ${p.Approved_Atasan_By ? `<div class="text-[10px] font-semibold text-emerald-700">✓ Disetujui Atasan: ${p.Approved_Atasan_By}</div>` : ''}
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="handleApprovalDecision('pinjaman','${p.ID_Pinjaman}',true)" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">${isSdmStage ? 'Setujui (Teruskan ke Keuangan)' : 'Setujui (Teruskan ke SDM)'}</button>
+                <button type="button" onclick="handleApprovalDecision('pinjaman','${p.ID_Pinjaman}',false)" class="py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Tolak</button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada pengajuan pinjaman yang menunggu approval Anda.</div>`;
+      }
+    }
+
+    async function handleApprovalDecision(type, id, approved) {
+      const promptRes = await Swal.fire({
+        title: approved ? 'Setujui Pengajuan?' : 'Tolak Pengajuan?',
+        input: 'text',
+        inputPlaceholder: approved ? 'Catatan pimpinan (opsional)...' : 'Alasan penolakan (opsional)...',
+        showCancelButton: true,
+        confirmButtonText: approved ? 'Ya, Setujui' : 'Ya, Tolak',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: approved ? '#059669' : '#e11d48'
+      });
+      if (!promptRes.isConfirmed) return;
+      const payload = { type, id, approved, note: String(promptRes.value || '').trim(), approver: pSessionUser };
+      if (isLiveBackend) {
+        Swal.fire({ title: 'Memproses Approval...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const onApproveDone = (res) => {
+          if (res && res.success) {
+            refreshPersonalData(false);
+            Swal.fire('Selesai', res.message, approved ? 'success' : 'info');
+          } else {
+            Swal.fire('Gagal', res?.error || 'Gagal memproses approval.', 'error');
+          }
+        };
+        const onApproveFail = (err) => Swal.fire('Error', err?.message || 'Gagal memproses approval.', 'error');
+        if (isGasPersonal) {
+          google.script.run.withSuccessHandler(onApproveDone).withFailureHandler(onApproveFail).approvePersonalRequest(payload);
+        } else {
+          callGasApi({ action: 'approve', payload: payload }).then(onApproveDone).catch(onApproveFail);
+        }
+      } else {
+        const db = getDemoDB();
+        const approverName = pSessionUser?.Nama_Lengkap || 'Atasan';
+        if (type === 'cuti') {
+          const item = db.cuti.find(x => x.ID_Cuti === id);
+          if (item) {
+            item.Status_Approval = approved ? 'Disetujui' : 'Ditolak';
+            item.Approved_By = approverName;
+          }
+        } else if (type === 'pinjaman') {
+          const item = (db.pinjaman || []).find(x => x.ID_Pinjaman === id);
+          if (item) {
+            if (item.Status_Pinjaman === 'Menunggu Approval Atasan') {
+              item.Status_Pinjaman = approved ? 'Menunggu Approval Kabag SDM' : 'Ditolak Atasan';
+              item.Approved_Atasan_By = approverName;
+            } else {
+              item.Status_Pinjaman = approved ? 'Menunggu Proses Keuangan' : 'Ditolak SDM';
+              item.Approved_SDM_By = approverName;
+            }
+          }
+        } else {
+          const item = db.presensi.find(x => x.ID_Presensi === id);
+          if (item) {
+            item.Status_Validasi = `${approved ? 'Disetujui' : 'Ditolak'} (${approverName})`;
+            if (!approved) item.Status_Kehadiran = 'Alpha';
+          }
+        }
+        saveDemoDB(db);
+        refreshPersonalData(false);
+        Swal.fire('Selesai', 'Keputusan approval tersimpan.', 'success');
+      }
+    }
+
+    function switchProfileSub(sub) {
+      if (pSessionUser && pSessionUser.mustChangePassword && sub !== 'bio') {
+        Swal.fire('Ganti Password Dulu', 'Anda masih menggunakan password standar (123456). Silakan ganti password terlebih dahulu sebelum membuka menu lain.', 'warning');
+        sub = 'bio';
+      }
+      const slipEl = document.getElementById('profileSlipSection');
+      const bioEl = document.getElementById('profileBioSection');
+      const bSlip = document.getElementById('profSubBtnSlip');
+      const bBio = document.getElementById('profSubBtnBio');
+      if (sub === 'slip') {
+        slipEl?.classList.remove('hidden');
+        bioEl?.classList.add('hidden');
+        bSlip.className = 'py-2 rounded-xl bg-emerald-700 text-white';
+        bBio.className = 'py-2 rounded-xl text-slate-600';
+      } else {
+        bioEl?.classList.remove('hidden');
+        slipEl?.classList.add('hidden');
+        bBio.className = 'py-2 rounded-xl bg-emerald-700 text-white';
+        bSlip.className = 'py-2 rounded-xl text-slate-600';
+      }
+    }
+
+    function renderProfileAndSlip() {
+      const slipBox = document.getElementById('profileSlipSection');
+      if (slipBox) {
+        const slips = pState.penggajian || [];
+        slipBox.innerHTML = slips.length ? slips.map((s, idx) => `
+          <div onclick="openSlipDetail(${idx})" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:border-emerald-300">
+            <div>
+              <div class="font-extrabold text-slate-800 text-sm">${s.Periode_Bulan}</div>
+              <div class="text-[11px] text-slate-500">${s.ID_Slip || '-'} &bull; ${s.Status_Transfer || 'Proses'}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-mono font-extrabold text-emerald-700 text-sm">${formatNominalPersonal(s.Total_Gaji_Bersih)}</div>
+              <div class="text-[10px] text-teal-600 font-bold">Lihat Slip &rarr;</div>
+            </div>
+          </div>
+        `).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada slip gaji yang diterbitkan untuk akun Anda.</div>`;
+      }
+
+      const peg = pState.pegawai || {};
+      const bioCard = document.getElementById('profileBioCard');
+      if (bioCard) {
+        const row = (l, v) => `<div class="flex justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-500 shrink-0">${l}</span><span class="font-semibold text-slate-800 text-right min-w-0 break-words">${v || '-'}</span></div>`;
+        bioCard.innerHTML = `
+          <h3 class="font-extrabold text-slate-800 text-sm pb-1">Biodata Pegawai (GTK)</h3>
+          ${row('Nama Lengkap', peg.Nama_Lengkap)}
+          ${row('NIP / ID Pegawai', peg.NIP || peg.ID_Pegawai)}
+          ${row('NIK', peg.NIK)}
+          ${row('Unit Kerja', peg.Unit_Kerja)}
+          ${row('Jabatan', peg.Jabatan)}
+          ${row('Jadwal Kerja', (pState.activeRole?.namaRole || '-') + ' (' + (pState.activeRole?.jamMasuk || '07:00') + '-' + (pState.activeRole?.jamPulang || '15:30') + ')')}
+          ${row('Status Kerja', peg.Status_Kepegawaian)}
+          ${row('Tanggal Mulai (TMT)', peg.TMT)}
+          ${row('Golongan Upah', peg.Golongan_Upah)}
+          ${row('Rekening', `${peg.Nama_Bank || '-'} (${peg.No_Rekening || '-'})`)}
+        `;
+      }
+
+      const docsCard = document.getElementById('profileDocsCard');
+      if (docsCard) {
+        const docs = [...(pState.kontrak || []).map(k => ({ t: k.Jenis_Perjanjian, s: `${k.No_Kontrak} (${k.Tgl_Mulai} s.d ${k.Tgl_Selesai || '-'})`, st: k.Status_Kontrak })),
+                      ...(pState.dokumen || []).map(d => ({ t: d.Jenis_Dokumen, s: `${d.No_Dokumen} (Exp: ${d.Tgl_Kadaluarsa || '-'})`, st: d.Status_Dokumen }))];
+        docsCard.innerHTML = `<h3 class="font-extrabold text-slate-800 text-sm">Kontrak &amp; Legalitas Dokumen</h3>` +
+          (docs.length ? docs.map(d => `<div class="py-1.5 border-b border-slate-100 last:border-0"><div class="font-bold text-slate-700">${d.t}</div><div class="text-[11px] text-slate-500">${d.s} &bull; <span class="text-emerald-700 font-semibold">${d.st}</span></div></div>`).join('') : '<div class="text-slate-400">Belum ada catatan kontrak/dokumen.</div>');
+      }
+    }
+
+    function openSlipDetail(idx) {
+      const s = (pState.penggajian || [])[idx];
+      if (!s) return;
+      const area = document.getElementById('printSlipModalArea');
+      const r = (l, v, cls) => `<div class="flex justify-between py-1 border-b border-slate-100"><span>${l}</span><span class="font-mono font-bold ${cls || ''}">${v}</span></div>`;
+      area.innerHTML = `
+        <div class="text-center border-b-2 border-emerald-900 pb-3">
+          <div class="font-extrabold text-emerald-950 text-sm">YAYASAN ISLAM AL QALAM (SIT AL QALAM)</div>
+          <div class="text-[11px] text-slate-500">SLIP PENGHASILAN PEGAWAI &bull; ${s.Periode_Bulan}</div>
+        </div>
+        <div class="space-y-0.5 text-[11px] bg-slate-50 p-3 rounded-xl">
+          <div><strong>Nama:</strong> ${s.Nama_Pegawai}</div>
+          <div><strong>Unit Kerja:</strong> ${s.Unit_Kerja || '-'}</div>
+          <div><strong>No. Slip / Status:</strong> ${s.ID_Slip} (${s.Status_Transfer || 'Proses'})</div>
+        </div>
+        <div>
+          ${r('Gaji Pokok', formatNominalPersonal(s.Gaji_Pokok))}
+          ${r('Tunjangan Jabatan', formatNominalPersonal(s.Tunjangan_Jabatan))}
+          ${r('Tunjangan KJM / JP', formatNominalPersonal(s.Tunjangan_JP))}
+          ${r('Uang Makan & Transport', formatNominalPersonal(s.Uang_Makan_Transport))}
+          ${r('Potongan BPJS', '-' + formatNominalPersonal(s.Potongan_BPJS), 'text-rose-700')}
+          ${r('Potongan Absensi / Lainnya', '-' + formatNominalPersonal((Number(s.Potongan_Lain) || 0) + (Number(s.Potongan_Absen) || 0)), 'text-rose-700')}
+          ${Number(s.Potongan_Pinjaman) > 0 ? r('Potongan Cicilan Pinjaman', '-' + formatNominalPersonal(s.Potongan_Pinjaman), 'text-indigo-700') : ''}
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex justify-between items-center">
+          <span class="font-extrabold text-emerald-900">TOTAL DITERIMA BERSIH</span>
+          <span class="font-mono font-extrabold text-base text-emerald-800">${formatNominalPersonal(s.Total_Gaji_Bersih)}</span>
+        </div>
+        <div class="text-[10px] text-slate-400">Dasar: ${s.Catatan_Dasar || '-'}</div>
+      `;
+      document.getElementById('slipDetailModal').classList.remove('hidden');
+    }
+
+    function closeSlipDetailModal() {
+      document.getElementById('slipDetailModal').classList.add('hidden');
+    }
+
+    async function handleChangePersonalPassword(e) {
+      e.preventDefault();
+      const oldPw = document.getElementById('pwOld').value;
+      const newPw = document.getElementById('pwNew').value;
+      const confirmPw = document.getElementById('pwConfirm')?.value || '';
+      if (newPw === '123456') {
+        Swal.fire('Password Terlalu Lemah', 'Password baru tidak boleh sama dengan password standar (123456).', 'warning');
+        return;
+      }
+      if (newPw !== confirmPw) {
+        Swal.fire('Tidak Cocok', 'Konfirmasi password baru tidak sesuai.', 'warning');
+        return;
+      }
+      const oldHash = await sha256HexClient(oldPw);
+      const newHash = await sha256HexClient(newPw);
+      const finishSuccess = (msg) => {
+        document.getElementById('pwOld').value = '';
+        document.getElementById('pwNew').value = '';
+        if (document.getElementById('pwConfirm')) document.getElementById('pwConfirm').value = '';
+        const wasForced = !!(pSessionUser && pSessionUser.mustChangePassword);
+        if (pSessionUser) {
+          pSessionUser.mustChangePassword = false;
+          persistSessionBackup(pSessionUser, true);
+        }
+        document.getElementById('firstLoginPasswordBanner')?.classList.add('hidden');
+        Swal.fire('Berhasil', msg || 'Password berhasil diperbarui!', 'success').then(() => {
+          if (wasForced) switchPersonalTab('home', true);
+        });
+      };
+      if (isLiveBackend) {
+        const onDone = (res) => {
+          if (res && res.success) {
+            finishSuccess(res.message);
+          } else {
+            Swal.fire('Gagal', res?.error || 'Password lama tidak sesuai.', 'error');
+          }
+        };
+        const onFail = (err) => Swal.fire('Error', err?.message || 'Gagal memperbarui password.', 'error');
+        if (isGasPersonal) {
+          google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).changePersonalPassword(pSessionUser.ID_User, oldHash, newHash);
+        } else {
+          callGasApi({ action: 'password', idUser: pSessionUser.ID_User, oldHash, newHash }).then(onDone).catch(onFail);
+        }
+      } else {
+        const db = getDemoDB();
+        const u = db.users.find(x => x.ID_User === pSessionUser.ID_User);
+        if (!u || u.PasswordPlain !== oldPw) {
+          Swal.fire('Gagal', 'Password lama tidak cocok.', 'error');
+          return;
+        }
+        u.PasswordPlain = newPw;
+        saveDemoDB(db);
+        finishSuccess('Password berhasil diperbarui!');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initPersonalApp);
+  </script>
+</body>
+</html>
