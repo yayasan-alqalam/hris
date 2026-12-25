@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hris-alqalam-pwa-v18';
+﻿const CACHE_NAME = 'hris-alqalam-pwa-v19';
 const STATIC_ASSETS = ['./', './index.html', './manifest.json', './logo.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -38,3 +38,4 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
