@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -372,13 +372,17 @@
     <!-- PAGE 4: APPROVAL ATASAN -->
     <main id="tab-approval" class="hidden p-3 space-y-3">
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
-        <h2 class="text-sm font-extrabold text-slate-800">Kotak Approval Pimpinan</h2>
-        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-          <button id="appSubBtnCuti" type="button" onclick="switchApprovalSub('cuti')" class="py-2 px-1.5 rounded-xl bg-emerald-700 text-white truncate">Cuti &amp; Izin</button>
-          <button id="appSubBtnPinj" type="button" onclick="switchApprovalSub('pinjaman')" class="py-2 px-1.5 rounded-xl bg-slate-100 text-slate-600 truncate">Pinjaman</button>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-800">Kotak Approval Pimpinan</h2>
+          <button type="button" onclick="refreshPersonalData(true)" class="text-[10px] font-bold text-emerald-700 hover:underline">Refresh</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+          <button id="appSubBtnCuti" type="button" onclick="switchApprovalSub('cuti')" class="py-2 px-1 rounded-xl bg-emerald-700 text-white truncate">Cuti &amp; Izin</button>
+          <button id="appSubBtnPinj" type="button" onclick="switchApprovalSub('pinjaman')" class="py-2 px-1 rounded-xl bg-slate-100 text-slate-600 truncate">Pinjaman</button>
+          <button id="appSubBtnAng" type="button" onclick="switchApprovalSub('anggaran')" class="py-2 px-1 rounded-xl bg-slate-100 text-slate-600 truncate">Anggaran &amp; Trx</button>
         </div>
       </div>
-      <div id="approvalQueueList" class="space-y-2"></div>
+      <div id="approvalQueueList" class="space-y-2.5"></div>
     </main>
 
     <!-- PAGE 5: SLIP GAJI & PROFIL -->
@@ -693,8 +697,16 @@
       return String(target.Role_ID || '').toUpperCase() === 'ROLE-ADMIN' || String(target.Username || '').toLowerCase() === 'admin' || !!target.isAdmin;
     }
 
+    function isYayasanBoardSession(u) {
+      const target = u || pSessionUser;
+      if (!target) return false;
+      const r = String(target.Role_ID || '').toUpperCase();
+      return r === 'ROLE-KETUA' || r === 'ROLE-KETUA1' || !!target.isPengurusYayasan || !!(pState && pState.isPengurusYayasan);
+    }
+
     function canSelfServiceSession() {
       if (!pSessionUser) return false;
+      if (isYayasanBoardSession(pSessionUser)) return false;
       if (pState && typeof pState.canSelfService === 'boolean') return pState.canSelfService;
       if (typeof pSessionUser.canSelfService === 'boolean') return pSessionUser.canSelfService;
       return !isAdminSession(pSessionUser);
@@ -1276,6 +1288,25 @@
 
     function registerPwaManifest() {
       try {
+        if (isGasPersonal) {
+          const manifest = {
+            name: 'HRIS Personal • SIT Al Qalam',
+            short_name: 'HRIS Personal',
+            description: 'Portal Presensi, Scanlog, Cuti & Pinjaman Pegawai SIT Al Qalam',
+            start_url: location.href,
+            display: 'standalone',
+            background_color: '#064e3b',
+            theme_color: '#064e3b',
+            icons: [
+              { src: 'https://lh3.googleusercontent.com/d/1er9nhRomy0gxDYUQdKNt7vSt2TpoKD0T=s192', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+              { src: 'https://lh3.googleusercontent.com/d/1er9nhRomy0gxDYUQdKNt7vSt2TpoKD0T=s512', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+          const link = document.getElementById('pwaManifestLink');
+          if (link) link.href = URL.createObjectURL(blob);
+          return;
+        }
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
@@ -1521,7 +1552,12 @@
         }, 120);
       } else {
         banner?.classList.add('hidden');
-        switchPersonalTab('home', true);
+        if (isYayasanBoardSession()) {
+          switchPersonalTab('approval', true);
+          switchApprovalSub('anggaran');
+        } else {
+          switchPersonalTab('home', true);
+        }
       }
     }
 
@@ -1549,7 +1585,7 @@
       applyFirstLoginPasswordMode();
       const cached = await loadCachedDashboardIfAny();
       const cacheAgeMs = cached && cached._cachedAt ? (Date.now() - Number(cached._cachedAt)) : Infinity;
-      const isFreshSameDayCache = cached && cached.pegawai && cacheAgeMs < (4 * 60 * 60 * 1000);
+      const isFreshSameDayCache = cached && (cached.pegawai || cached.canApprove) && cacheAgeMs < (4 * 60 * 60 * 1000);
       if (isFreshSameDayCache) {
         setTimeout(() => {
           if (pSessionUser && navigator.onLine) refreshPersonalData(false);
@@ -1655,7 +1691,7 @@
         const db = getDemoDB();
         const today = formatLocalIsoDate(new Date());
         const peg = (db.pegawai || []).find(p => p.ID_Pegawai === pSessionUser.ID_Pegawai) || db.pegawai[0];
-        const canApp = ['ROLE-KEPSEK', 'ROLE-ATASAN', 'ROLE-KETUA', 'ROLE-DIREKTUR', 'ROLE-HRD', 'ROLE-ADMIN'].includes(pSessionUser.Role_ID);
+        const canApp = ['ROLE-KEPSEK', 'ROLE-ATASAN', 'ROLE-KETUA', 'ROLE-KETUA1', 'ROLE-DIREKTUR', 'ROLE-HRD', 'ROLE-ADMIN'].includes(pSessionUser.Role_ID);
         const myPres = (db.presensi || []).filter(r => r.ID_Pegawai === peg.ID_Pegawai).sort((a, b) => b.Tanggal.localeCompare(a.Tanggal));
         pState = {
           success: true,
@@ -1672,9 +1708,11 @@
           kontrak: (db.kontrak || []).filter(k => k.ID_Pegawai === peg.ID_Pegawai),
           dokumen: (db.dokumen || []).filter(d => d.ID_Pegawai === peg.ID_Pegawai),
           canApprove: canApp,
+          isPengurusYayasan: isYayasanBoardSession(pSessionUser),
           approvalCuti: canApp ? (db.cuti || []).filter(c => /menunggu/i.test(c.Status_Approval || '')) : [],
           approvalPresensi: [],
-          approvalPinjaman: canApp ? (db.pinjaman || []).filter(p => /menunggu approval atasan|menunggu approval kabag sdm/i.test(p.Status_Pinjaman || '')) : []
+          approvalPinjaman: canApp ? (db.pinjaman || []).filter(p => /menunggu approval atasan|menunggu approval kabag sdm/i.test(p.Status_Pinjaman || '')) : [],
+          approvalAnggaranTransaksi: []
         };
         renderAllPersonalUI();
         if (showToast) Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1000, showConfirmButton: false });
@@ -1684,10 +1722,13 @@
     function renderAllPersonalUI() {
       const peg = pState.pegawai || {};
       const role = pState.activeRole || {};
+      const isBoard = isYayasanBoardSession();
       const nama = peg.Nama_Lengkap || pSessionUser?.Nama_Lengkap || 'Pegawai';
       document.getElementById('hdrNama').innerText = nama;
       document.getElementById('hdrAvatar').innerText = nama.charAt(0).toUpperCase();
-      document.getElementById('hdrSub').innerText = (pSessionUser?.Unit_Akses === 'Semua Unit') ? 'Semua Unit' : (peg.Unit_Kerja || pSessionUser?.Unit_Akses || 'Semua Unit');
+      document.getElementById('hdrSub').innerText = isBoard
+        ? 'Pengurus Yayasan • Panel Approval'
+        : ((pSessionUser?.Unit_Akses === 'Semua Unit') ? 'Semua Unit' : (peg.Unit_Kerja || pSessionUser?.Unit_Akses || 'Semua Unit'));
       document.getElementById('homeScheduleTime').innerText = `${role.jamMasuk || '07:00'} – ${role.jamPulang || '15:30'}`;
 
       renderTodayAttendanceCard();
@@ -1695,15 +1736,44 @@
       if (currentGps) updateGpsStatusBoxUI();
 
       const selfServiceAllowed = canSelfServiceSession();
-      document.getElementById('adminMonitoringNotice')?.classList.toggle('hidden', selfServiceAllowed);
+      document.getElementById('adminMonitoringNotice')?.classList.toggle('hidden', selfServiceAllowed || isBoard);
       document.getElementById('checkinActionCard')?.classList.toggle('hidden', !selfServiceAllowed);
       document.getElementById('btnAjukanCuti')?.classList.toggle('hidden', !selfServiceAllowed);
       document.getElementById('btnAjukanPinjaman')?.classList.toggle('hidden', !selfServiceAllowed);
 
+      // Pengurus Yayasan hanya butuh Approval & Profil/Password (hide menu absen/cuti/pinjaman/scanlog/slip)
+      ['navBtnHome', 'navBtnCuti', 'navBtnPinjaman', 'navBtnScanlog'].forEach(id => {
+        document.getElementById(id)?.classList.toggle('hidden', isBoard);
+      });
+      const slipBtn = document.getElementById('profSubBtnSlip');
+      if (slipBtn) {
+        slipBtn.classList.toggle('hidden', isBoard);
+        const profilGrid = slipBtn.parentElement;
+        if (profilGrid) {
+          profilGrid.classList.toggle('grid-cols-1', isBoard);
+          profilGrid.classList.toggle('grid-cols-2', !isBoard);
+        }
+      }
+      if (isBoard && activeTab === 'home') {
+        switchPersonalTab('approval', true);
+        activeApprovalSub = 'anggaran';
+      }
+
       const appBtn = document.getElementById('navBtnApproval');
       const appBadge = document.getElementById('navApprovalBadge');
-      const totalPend = (pState.approvalCuti?.length || 0) + (pState.approvalPinjaman?.length || 0);
-      if (pState.canApprove) {
+      const cntCuti = pState.approvalCuti?.length || 0;
+      const cntPinj = pState.approvalPinjaman?.length || 0;
+      const cntAng = pState.approvalAnggaranTransaksi?.length || 0;
+      const totalPend = cntCuti + cntPinj + cntAng;
+
+      const bCuti = document.getElementById('appSubBtnCuti');
+      const bPinj = document.getElementById('appSubBtnPinj');
+      const bAng = document.getElementById('appSubBtnAng');
+      if (bCuti) bCuti.innerText = cntCuti ? `Cuti & Izin (${cntCuti})` : 'Cuti & Izin';
+      if (bPinj) bPinj.innerText = cntPinj ? `Pinjaman (${cntPinj})` : 'Pinjaman';
+      if (bAng) bAng.innerText = cntAng ? `Anggaran & Trx (${cntAng})` : 'Anggaran & Trx';
+
+      if (pState.canApprove || isBoard || pState.canApproveAnggaran) {
         appBtn?.classList.remove('hidden');
         if (totalPend > 0) {
           appBadge.innerText = totalPend;
@@ -3307,21 +3377,28 @@
       `;
     }
 
+    function escPersonalHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function switchApprovalSub(sub) {
-      activeApprovalSub = (sub === 'pinjaman') ? 'pinjaman' : 'cuti';
+      activeApprovalSub = (sub === 'pinjaman') ? 'pinjaman' : (sub === 'anggaran' ? 'anggaran' : 'cuti');
       const b1 = document.getElementById('appSubBtnCuti');
       const b3 = document.getElementById('appSubBtnPinj');
-      const onCls = 'py-2 px-1.5 rounded-xl bg-emerald-700 text-white truncate';
-      const offCls = 'py-2 px-1.5 rounded-xl bg-slate-100 text-slate-600 truncate';
+      const b4 = document.getElementById('appSubBtnAng');
+      const onCls = 'py-2 px-1 rounded-xl bg-emerald-700 text-white truncate';
+      const offCls = 'py-2 px-1 rounded-xl bg-slate-100 text-slate-600 truncate';
       if (b1) b1.className = activeApprovalSub === 'cuti' ? onCls : offCls;
       if (b3) b3.className = activeApprovalSub === 'pinjaman' ? onCls : offCls;
+      if (b4) b4.className = activeApprovalSub === 'anggaran' ? onCls : offCls;
       renderApprovalQueue();
     }
 
     function renderApprovalQueue() {
       const box = document.getElementById('approvalQueueList');
       if (!box) return;
-      if (!pState.canApprove) {
+      if (!pState.canApprove && !pState.canApproveAnggaran && !isYayasanBoardSession()) {
         box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Hanya akun Pimpinan / HRD / Kepala Sekolah yang memiliki menu approval.</div>`;
         return;
       }
@@ -3331,13 +3408,13 @@
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2 text-xs">
             <div class="flex items-start justify-between">
               <div>
-                <div class="font-extrabold text-slate-800">${c.Nama_Pegawai}</div>
-                <div class="text-[10px] text-slate-500">${c.Unit_Kerja || '-'} &bull; ${c.Jenis_Cuti}</div>
+                <div class="font-extrabold text-slate-800">${escPersonalHtml(c.Nama_Pegawai)}</div>
+                <div class="text-[10px] text-slate-500">${escPersonalHtml(c.Unit_Kerja || '-')} &bull; ${escPersonalHtml(c.Jenis_Cuti)}</div>
               </div>
               <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${c.Jumlah_Hari} Hari</span>
             </div>
-            <div class="font-mono text-[11px] text-slate-600">${c.Tgl_Mulai} s.d ${c.Tgl_Selesai}</div>
-            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl">${c.Alasan || '-'}</div>
+            <div class="font-mono text-[11px] text-slate-600">${escPersonalHtml(c.Tgl_Mulai)} s.d ${escPersonalHtml(c.Tgl_Selesai)}</div>
+            <div class="text-slate-600 bg-slate-50 p-2 rounded-xl">${escPersonalHtml(c.Alasan || '-')}</div>
             ${c.Link_Bukti ? `<a href="${c.Link_Bukti}" target="_blank" class="inline-block text-[11px] font-bold text-teal-700 underline">Lihat Lampiran Bukti</a>` : ''}
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button type="button" onclick="handleApprovalDecision('cuti','${c.ID_Cuti}',true)" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Setujui</button>
@@ -3345,7 +3422,7 @@
             </div>
           </div>
         `).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada pengajuan cuti/izin yang menunggu approval.</div>`;
-      } else {
+      } else if (activeApprovalSub === 'pinjaman') {
         const list = pState.approvalPinjaman || [];
         box.innerHTML = list.length ? list.map(p => {
           const isSdmStage = p.Status_Pinjaman === 'Menunggu Approval Kabag SDM';
@@ -3353,8 +3430,8 @@
             <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm space-y-2 text-xs">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div class="font-extrabold text-slate-800">${p.Nama_Pegawai}</div>
-                  <div class="text-[10px] text-slate-500">${p.Unit_Kerja || '-'} &bull; ${p.ID_Pinjaman}</div>
+                  <div class="font-extrabold text-slate-800">${escPersonalHtml(p.Nama_Pegawai)}</div>
+                  <div class="text-[10px] text-slate-500">${escPersonalHtml(p.Unit_Kerja || '-')} &bull; ${escPersonalHtml(p.ID_Pinjaman)}</div>
                 </div>
                 <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">${isSdmStage ? 'Tahap 2: Kabag SDM' : 'Tahap 1: Atasan'}</span>
               </div>
@@ -3368,8 +3445,8 @@
                   <div class="font-mono font-bold text-emerald-700">${formatNominalPersonal(p.Cicilan_Per_Bulan)}</div>
                 </div>
               </div>
-              <div class="text-slate-600"><strong>Keperluan:</strong> ${p.Keperluan || '-'}</div>
-              ${p.Approved_Atasan_By ? `<div class="text-[10px] font-semibold text-emerald-700">✓ Disetujui Atasan: ${p.Approved_Atasan_By}</div>` : ''}
+              <div class="text-slate-600"><strong>Keperluan:</strong> ${escPersonalHtml(p.Keperluan || '-')}</div>
+              ${p.Approved_Atasan_By ? `<div class="text-[10px] font-semibold text-emerald-700">✓ Disetujui Atasan: ${escPersonalHtml(p.Approved_Atasan_By)}</div>` : ''}
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onclick="handleApprovalDecision('pinjaman','${p.ID_Pinjaman}',true)" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">${isSdmStage ? 'Setujui (Teruskan ke Keuangan)' : 'Setujui (Teruskan ke SDM)'}</button>
                 <button type="button" onclick="handleApprovalDecision('pinjaman','${p.ID_Pinjaman}',false)" class="py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Tolak</button>
@@ -3377,6 +3454,110 @@
             </div>
           `;
         }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada pengajuan pinjaman yang menunggu approval Anda.</div>`;
+      } else {
+        const list = pState.approvalAnggaranTransaksi || [];
+        box.innerHTML = list.length ? list.map((g, idx) => {
+          const items = Array.isArray(g.items) ? g.items : [];
+          const badgeTone = g.sourceType === 'NON_ANGGARAN'
+            ? 'bg-rose-100 text-rose-800 border-rose-200'
+            : (g.sourceType === 'PPD' ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-amber-100 text-amber-800 border-amber-200');
+          const borderTone = g.sourceType === 'NON_ANGGARAN'
+            ? 'border-rose-200'
+            : (g.sourceType === 'PPD' ? 'border-indigo-200' : 'border-emerald-200');
+
+          const itemsHtml = items.map((it, i) => `
+            <div class="flex items-start justify-between gap-2 py-1.5 ${i > 0 ? 'border-t border-slate-200/70' : ''}">
+              <div class="min-w-0">
+                <div class="font-semibold text-slate-800 leading-snug">${items.length > 1 ? `${i + 1}. ` : ''}${escPersonalHtml(it.nama)}</div>
+                ${(it.unit && it.unit !== '-') || it.uraian ? `<div class="text-[10px] text-slate-500">${escPersonalHtml([it.unit && it.unit !== '-' ? it.unit : '', it.uraian].filter(Boolean).join(' • '))}</div>` : ''}
+              </div>
+              <div class="font-mono font-bold text-slate-800 shrink-0">${formatNominalPersonal(it.nominal)}</div>
+            </div>
+          `).join('');
+
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${borderTone} shadow-sm space-y-2.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="inline-block px-2 py-0.5 rounded-lg border text-[10px] font-extrabold ${badgeTone}">${escPersonalHtml(g.stageLabel || g.sourceType)}</span>
+                  <div class="font-extrabold text-slate-800 mt-1 break-all">${escPersonalHtml(g.noDokumen)}</div>
+                  <div class="text-[10px] text-slate-500">${escPersonalHtml(g.tanggal || '-')} &bull; ${escPersonalHtml(g.entitas || '-')} ${g.unitSekolah && g.unitSekolah !== '-' ? '(' + escPersonalHtml(g.unitSekolah) + ')' : ''}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[10px] text-slate-400 font-semibold">${items.length} Item</div>
+                  <div class="font-mono font-extrabold text-sm text-emerald-700">${formatNominalPersonal(g.totalNominal)}</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-600"><strong>Pemohon:</strong> ${escPersonalHtml(g.pemohonNama || '-')}</div>
+              ${g.uraianUtama ? `<div class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-xl">${escPersonalHtml(g.uraianUtama)}</div>` : ''}
+              ${g.namaAkunKas ? `<div class="text-[10px] text-slate-500">Sumber Kas/Bank: <strong>${escPersonalHtml(g.namaAkunKas)}</strong> &bull; Pihak: ${escPersonalHtml(g.pihakTerkait || '-')}</div>` : ''}
+              ${g.trailInfo ? `<div class="text-[10px] font-semibold text-emerald-700">${escPersonalHtml(g.trailInfo)}</div>` : ''}
+              ${g.skipYayasanHint ? `<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">Nominal berada di bawah batas kebijakan: Approval Direktur langsung berstatus Siap Dicairkan.</div>` : ''}
+
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1">Rincian Item &amp; Nominal</div>
+                ${itemsHtml}
+                <div class="flex items-center justify-between pt-2 mt-1.5 border-t-2 border-slate-300">
+                  <span class="font-extrabold text-slate-700 uppercase text-[11px]">Total (${items.length} Item)</span>
+                  <span class="font-mono font-extrabold text-sm text-emerald-800">${formatNominalPersonal(g.totalNominal)}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="handleAnggaranApprovalDecision(${idx}, true)" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Setujui</button>
+                <button type="button" onclick="handleAnggaranApprovalDecision(${idx}, false)" class="py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Tolak</button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Tidak ada pengajuan anggaran (PPA/PPD) atau transaksi Non-Anggaran yang menunggu approval Anda.</div>`;
+      }
+    }
+
+    async function handleAnggaranApprovalDecision(idx, approved) {
+      const list = pState.approvalAnggaranTransaksi || [];
+      const item = list[idx];
+      if (!item) return;
+      const promptRes = await Swal.fire({
+        title: approved ? `Setujui ${item.noDokumen}?` : `Tolak ${item.noDokumen}?`,
+        html: `<div class="text-xs text-slate-600">Total: <strong>${formatNominalPersonal(item.totalNominal)}</strong> (${(item.items || []).length} item)<br>${escPersonalHtml(item.stageLabel || '')}</div>`,
+        input: 'text',
+        inputPlaceholder: approved ? 'Catatan pimpinan (opsional)...' : 'Alasan penolakan...',
+        showCancelButton: true,
+        confirmButtonText: approved ? 'Ya, Setujui' : 'Ya, Tolak',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: approved ? '#059669' : '#e11d48'
+      });
+      if (!promptRes.isConfirmed) return;
+      const note = String(promptRes.value || '').trim();
+      if (!approved && !note) {
+        Swal.fire('Wajib Isi Alasan', 'Masukkan alasan penolakan terlebih dahulu.', 'warning');
+        return;
+      }
+      const payload = {
+        sourceType: item.sourceType,
+        stage: item.stage,
+        ids: item.ids || [],
+        idPengajuan: item.idPengajuan || '',
+        approved: !!approved,
+        note: note,
+        approver: pSessionUser
+      };
+      if (isLiveBackend) {
+        Swal.fire({ title: 'Memproses Approval...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const onDone = (res) => {
+          if (res && res.success) {
+            refreshPersonalData(false);
+            Swal.fire('Selesai', res.message || 'Approval berhasil diproses.', approved ? 'success' : 'info');
+          } else {
+            Swal.fire('Gagal', res?.error || 'Gagal memproses approval.', 'error');
+          }
+        };
+        const onFail = (err) => Swal.fire('Error', err?.message || 'Gagal menghubungi server.', 'error');
+        if (isGasPersonal) {
+          google.script.run.withSuccessHandler(onDone).withFailureHandler(onFail).approveAnggaranTransaksiPersonal(payload);
+        } else {
+          callGasApi({ action: 'approveAnggaran', payload: payload }).then(onDone).catch(onFail);
+        }
       }
     }
 
@@ -3482,22 +3663,33 @@
       }
 
       const peg = pState.pegawai || {};
+      const isBoard = isYayasanBoardSession();
       const bioCard = document.getElementById('profileBioCard');
       if (bioCard) {
-        const row = (l, v) => `<div class="flex justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-500 shrink-0">${l}</span><span class="font-semibold text-slate-800 text-right min-w-0 break-words">${v || '-'}</span></div>`;
-        bioCard.innerHTML = `
-          <h3 class="font-extrabold text-slate-800 text-sm pb-1">Biodata Pegawai (GTK)</h3>
-          ${row('Nama Lengkap', peg.Nama_Lengkap)}
-          ${row('NIP / ID Pegawai', peg.NIP || peg.ID_Pegawai)}
-          ${row('NIK', peg.NIK)}
-          ${row('Unit Kerja', peg.Unit_Kerja)}
-          ${row('Jabatan', peg.Jabatan)}
-          ${row('Jadwal Kerja', (pState.activeRole?.namaRole || '-') + ' (' + (pState.activeRole?.jamMasuk || '07:00') + '-' + (pState.activeRole?.jamPulang || '15:30') + ')')}
-          ${row('Status Kerja', peg.Status_Kepegawaian)}
-          ${row('Tanggal Mulai (TMT)', peg.TMT)}
-          ${row('Golongan Upah', peg.Golongan_Upah)}
-          ${row('Rekening', `${peg.Nama_Bank || '-'} (${peg.No_Rekening || '-'})`)}
-        `;
+        const row = (l, v) => `<div class="flex justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-500 shrink-0">${l}</span><span class="font-semibold text-slate-800 text-right min-w-0 break-words">${escPersonalHtml(v || '-')}</span></div>`;
+        if (isBoard || !peg.ID_Pegawai) {
+          bioCard.innerHTML = `
+            <h3 class="font-extrabold text-slate-800 text-sm pb-1">Profil Pimpinan / Akun Sistem</h3>
+            ${row('Nama Lengkap', pSessionUser?.Nama_Lengkap)}
+            ${row('Username', pSessionUser?.Username)}
+            ${row('Role Akses', pSessionUser?.Role_ID)}
+            ${row('Cakupan Unit', pSessionUser?.Unit_Akses || 'Semua Unit')}
+          `;
+        } else {
+          bioCard.innerHTML = `
+            <h3 class="font-extrabold text-slate-800 text-sm pb-1">Biodata Pegawai (GTK)</h3>
+            ${row('Nama Lengkap', peg.Nama_Lengkap)}
+            ${row('NIP / ID Pegawai', peg.NIP || peg.ID_Pegawai)}
+            ${row('NIK', peg.NIK)}
+            ${row('Unit Kerja', peg.Unit_Kerja)}
+            ${row('Jabatan', peg.Jabatan)}
+            ${row('Jadwal Kerja', (pState.activeRole?.namaRole || '-') + ' (' + (pState.activeRole?.jamMasuk || '07:00') + '-' + (pState.activeRole?.jamPulang || '15:30') + ')')}
+            ${row('Status Kerja', peg.Status_Kepegawaian)}
+            ${row('Tanggal Mulai (TMT)', peg.TMT)}
+            ${row('Golongan Upah', peg.Golongan_Upah)}
+            ${row('Rekening', `${peg.Nama_Bank || '-'} (${peg.No_Rekening || '-'})`)}
+          `;
+        }
       }
 
       const docsCard = document.getElementById('profileDocsCard');
@@ -3606,3 +3798,4 @@
   </script>
 </body>
 </html>
+
