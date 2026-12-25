@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -57,7 +57,8 @@
     body.gas-mobile-fix #mobileCutiModal,
     body.gas-mobile-fix #notifInboxModal,
     body.gas-mobile-fix #faceScanModal,
-    body.gas-mobile-fix #slipDetailModal {
+    body.gas-mobile-fix #slipDetailModal,
+    body.gas-mobile-fix #execSdmDetailModal {
       width: var(--gas-mobile-w) !important;
       max-width: var(--gas-mobile-w) !important;
       margin-left: 0 !important;
@@ -156,6 +157,9 @@
         </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
+        <button id="btnHeaderExecProfil" type="button" onclick="openExecProfileView()" title="Profil &amp; Ganti Password" class="hidden p-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200">
+          <i data-lucide="user-cog" class="w-4 h-4"></i>
+        </button>
         <button id="btnHeaderNotif" type="button" onclick="openNotifInboxModal()" title="Notifikasi" class="relative p-1.5 rounded-xl bg-emerald-900/80 hover:bg-emerald-800 text-emerald-100">
           <i data-lucide="bell" class="w-4 h-4"></i>
           <span id="notifHeaderBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center shadow ring-2 ring-emerald-950">0</span>
@@ -369,6 +373,18 @@
       <div id="mobileScanlogList" class="space-y-2"></div>
     </main>
 
+    <!-- PAGE: EXECUTIVE TAB 1 - KEUANGAN & SALDO KAS/BANK -->
+    <main id="tab-exec-keu" class="hidden p-3 space-y-3"></main>
+
+    <!-- PAGE: EXECUTIVE TAB 2 - TAGIHAN & PENERIMAAN SISWA (POS) -->
+    <main id="tab-exec-tagihan" class="hidden p-3 space-y-3"></main>
+
+    <!-- PAGE: EXECUTIVE TAB 3 - INFORMASI SISWA & SPMB -->
+    <main id="tab-exec-siswa" class="hidden p-3 space-y-3"></main>
+
+    <!-- PAGE: EXECUTIVE TAB 4 - INFORMASI PEGAWAI & KEHADIRAN -->
+    <main id="tab-exec-sdm" class="hidden p-3 space-y-3"></main>
+
     <!-- PAGE 4: APPROVAL ATASAN -->
     <main id="tab-approval" class="hidden p-3 space-y-3">
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
@@ -415,6 +431,19 @@
 
     <!-- BOTTOM TAB BAR -->
     <nav id="bottomNavBar" class="fixed bottom-0 left-0 right-0 w-full md:max-w-[460px] md:mx-auto bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex items-center justify-around z-30">
+      <button id="navBtnExecKeu" type="button" onclick="switchPersonalTab('exec-keu')" class="hidden flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-emerald-700 font-bold text-[9px]">
+        <i data-lucide="landmark" class="w-4 h-4"></i><span class="truncate">Keuangan</span>
+      </button>
+      <button id="navBtnExecTag" type="button" onclick="switchPersonalTab('exec-tagihan')" class="hidden flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="receipt" class="w-4 h-4"></i><span class="truncate">Tagihan</span>
+      </button>
+      <button id="navBtnExecSis" type="button" onclick="switchPersonalTab('exec-siswa')" class="hidden flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="graduation-cap" class="w-4 h-4"></i><span class="truncate">Siswa</span>
+      </button>
+      <button id="navBtnExecSdm" type="button" onclick="switchPersonalTab('exec-sdm')" class="hidden flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-slate-500 font-semibold text-[9px]">
+        <i data-lucide="users" class="w-4 h-4"></i><span class="truncate">SDM/Hadir</span>
+      </button>
+
       <button id="navBtnHome" type="button" onclick="switchPersonalTab('home')" class="flex-1 min-w-0 flex flex-col items-center gap-0.5 px-0.5 py-1 rounded-xl text-emerald-700 font-bold text-[9px]">
         <i data-lucide="home" class="w-4 h-4"></i><span class="truncate">Absen</span>
       </button>
@@ -435,6 +464,17 @@
         <i data-lucide="user" class="w-4 h-4"></i><span class="truncate">Slip/Profil</span>
       </button>
     </nav>
+
+    <!-- MODAL DRILLDOWN KEHADIRAN SDM EXECUTIVE -->
+    <div id="execSdmDetailModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center p-0 sm:p-3">
+      <div class="bg-white w-full md:max-w-[460px] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[84vh] flex flex-col">
+        <div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-emerald-950 text-white shrink-0">
+          <h3 id="execSdmModalTitle" class="font-extrabold text-sm">Detail Kehadiran Pegawai</h3>
+          <button type="button" onclick="document.getElementById('execSdmDetailModal')?.classList.add('hidden')" class="p-1 text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="execSdmModalBody" class="p-3.5 overflow-y-auto text-xs space-y-2"></div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL PENGAJUAN PINJAMAN MOBILE -->
@@ -701,7 +741,7 @@
       const target = u || pSessionUser;
       if (!target) return false;
       const r = String(target.Role_ID || '').toUpperCase();
-      return r === 'ROLE-KETUA' || r === 'ROLE-KETUA1' || !!target.isPengurusYayasan || !!(pState && pState.isPengurusYayasan);
+      return r === 'ROLE-KETUA' || r === 'ROLE-KETUA1' || r === 'ROLE-DIREKTUR' || !!target.isPengurusYayasan || !!(pState && pState.isPengurusYayasan);
     }
 
     function canSelfServiceSession() {
@@ -1553,8 +1593,7 @@
       } else {
         banner?.classList.add('hidden');
         if (isYayasanBoardSession()) {
-          switchPersonalTab('approval', true);
-          switchApprovalSub('anggaran');
+          switchPersonalTab('exec-keu', true);
         } else {
           switchPersonalTab('home', true);
         }
@@ -1570,6 +1609,9 @@
           const queue = await getOutboxQueue();
           applyPendingOutboxOverlayToTodayRec(queue);
           renderAllPersonalUI();
+          if (isYayasanBoardSession()) {
+            loadExecutiveSummary(!!showToast);
+          }
           await renderOutboxQueueBanner();
           return cached;
         }
@@ -1674,6 +1716,9 @@
             applyFirstLoginPasswordMode();
           }
           renderAllPersonalUI();
+          if (isYayasanBoardSession()) {
+            loadExecutiveSummary(!!showToast);
+          }
           await renderOutboxQueueBanner();
           if (showToast) Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1100, showConfirmButton: false });
         };
@@ -1727,7 +1772,7 @@
       document.getElementById('hdrNama').innerText = nama;
       document.getElementById('hdrAvatar').innerText = nama.charAt(0).toUpperCase();
       document.getElementById('hdrSub').innerText = isBoard
-        ? 'Pengurus Yayasan • Panel Approval'
+        ? 'Panel Eksekutif Pimpinan Yayasan'
         : ((pSessionUser?.Unit_Akses === 'Semua Unit') ? 'Semua Unit' : (peg.Unit_Kerja || pSessionUser?.Unit_Akses || 'Semua Unit'));
       document.getElementById('homeScheduleTime').innerText = `${role.jamMasuk || '07:00'} – ${role.jamPulang || '15:30'}`;
 
@@ -1741,10 +1786,17 @@
       document.getElementById('btnAjukanCuti')?.classList.toggle('hidden', !selfServiceAllowed);
       document.getElementById('btnAjukanPinjaman')?.classList.toggle('hidden', !selfServiceAllowed);
 
-      // Pengurus Yayasan hanya butuh Approval & Profil/Password (hide menu absen/cuti/pinjaman/scanlog/slip)
-      ['navBtnHome', 'navBtnCuti', 'navBtnPinjaman', 'navBtnScanlog'].forEach(id => {
+      // Executive Cockpit (Ketua Umum, Ketua I & Direktur Eksekutif):
+      // Sembunyikan 4 tab karyawan + Slip/Profil di bottom bar, tampilkan 4 tab eksekutif + Approval,
+      // serta tampilkan tombol Profil/Ganti Password di header kanan atas.
+      ['navBtnHome', 'navBtnCuti', 'navBtnPinjaman', 'navBtnScanlog', 'navBtnProfil'].forEach(id => {
         document.getElementById(id)?.classList.toggle('hidden', isBoard);
       });
+      ['navBtnExecKeu', 'navBtnExecTag', 'navBtnExecSis', 'navBtnExecSdm'].forEach(id => {
+        document.getElementById(id)?.classList.toggle('hidden', !isBoard);
+      });
+      document.getElementById('btnHeaderExecProfil')?.classList.toggle('hidden', !isBoard);
+
       const slipBtn = document.getElementById('profSubBtnSlip');
       if (slipBtn) {
         slipBtn.classList.toggle('hidden', isBoard);
@@ -1754,9 +1806,11 @@
           profilGrid.classList.toggle('grid-cols-2', !isBoard);
         }
       }
-      if (isBoard && activeTab === 'home') {
-        switchPersonalTab('approval', true);
-        activeApprovalSub = 'anggaran';
+      if (isBoard && ['home', 'cuti', 'pinjaman', 'scanlog'].includes(activeTab)) {
+        switchPersonalTab('exec-keu', true);
+      }
+      if (isBoard) {
+        ensureExecutiveSummaryLoaded();
       }
 
       const appBtn = document.getElementById('navBtnApproval');
@@ -2547,6 +2601,11 @@
       }
     }
 
+    function openExecProfileView() {
+      switchPersonalTab('profil', true);
+      switchProfileSub('bio');
+    }
+
     function switchPersonalTab(tab, forceBypass) {
       if (!forceBypass && pSessionUser && pSessionUser.mustChangePassword && tab !== 'profil') {
         Swal.fire('Ganti Password Dulu', 'Login pertama kali wajib mengubah password standar (123456) terlebih dahulu.', 'warning');
@@ -2554,10 +2613,14 @@
         return;
       }
       activeTab = tab;
-      ['home', 'cuti', 'pinjaman', 'scanlog', 'approval', 'profil'].forEach(t => {
+      ['home', 'cuti', 'pinjaman', 'scanlog', 'approval', 'profil', 'exec-keu', 'exec-tagihan', 'exec-siswa', 'exec-sdm'].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
       });
-      const btnMap = { home: 'navBtnHome', cuti: 'navBtnCuti', pinjaman: 'navBtnPinjaman', scanlog: 'navBtnScanlog', approval: 'navBtnApproval', profil: 'navBtnProfil' };
+      const btnMap = {
+        home: 'navBtnHome', cuti: 'navBtnCuti', pinjaman: 'navBtnPinjaman', scanlog: 'navBtnScanlog',
+        approval: 'navBtnApproval', profil: 'navBtnProfil',
+        'exec-keu': 'navBtnExecKeu', 'exec-tagihan': 'navBtnExecTag', 'exec-siswa': 'navBtnExecSis', 'exec-sdm': 'navBtnExecSdm'
+      };
       Object.keys(btnMap).forEach(k => {
         const el = document.getElementById(btnMap[k]);
         if (!el) return;
@@ -2570,6 +2633,10 @@
         }
       });
       if (tab === 'scanlog') renderPersonalScanlog();
+      if (tab.indexOf('exec-') === 0) {
+        renderExecutiveTabs();
+        ensureExecutiveSummaryLoaded();
+      }
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -3738,6 +3805,524 @@
       document.getElementById('slipDetailModal').classList.add('hidden');
     }
 
+    /* ================= EXECUTIVE DASHBOARD YAYASAN (5 TAB) ================= */
+    const STORAGE_EXEC_CACHE_KEY = 'ALQALAM_EXEC_SUMMARY_V1';
+    let execSummaryState = null;
+    let execLoading = false;
+    let execKeuEntFilter = 'ALL';
+
+    async function ensureExecutiveSummaryLoaded() {
+      if (execSummaryState || execLoading) return;
+      try {
+        const cached = await idbGetVal(STORAGE_EXEC_CACHE_KEY);
+        if (cached && cached.success) {
+          execSummaryState = cached;
+          renderExecutiveTabs();
+        }
+      } catch (e) {}
+      loadExecutiveSummary(false);
+    }
+
+    async function loadExecutiveSummary(bypassCache) {
+      if (!pSessionUser || execLoading) return;
+      execLoading = true;
+      renderExecutiveTabs();
+      try {
+        let res = null;
+        if (isLiveBackend) {
+          if (isGasPersonal) {
+            res = await new Promise((resolve, reject) => {
+              google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getExecutiveSummaryPersonal(pSessionUser, !!bypassCache);
+            });
+          } else {
+            res = await callGasApi({ action: 'executiveSummary', user: pSessionUser, bypassCache: !!bypassCache });
+          }
+        } else {
+          res = {
+            success: true,
+            generatedAt: 'Mode Preview',
+            todayStr: formatLocalIsoDate(new Date()),
+            keuangan: {
+              ok: true, totalSaldo: 1485000000, saldoBebas: 1235000000, saldoBos: 250000000,
+              kasLoketSaldo: 12500000, setoranMenungguCount: 1, setoranMenungguNominal: 12500000,
+              arusBulanIni: { bulan: '2026-12', masuk: 385000000, keluar: 295000000, surplus: 90000000 },
+              serapanRkas: { pagu: 3200000000, dicairkan: 1420000000, sisa: 1780000000, persen: 44.4 },
+              serapanBos: { pagu: 580000000, belanja: 330000000, persen: 56.9 },
+              accounts: [
+                { id: 'ACC-BSI-YYS', nama: 'BSI Yayasan Al Qalam', tipe: 'Bank', entitas: 'Yayasan', noRek: '7123456789', saldoAkhir: 840000000 },
+                { id: 'ACC-KAS-LOKET', nama: 'Kas Loket Kasir (POS)', tipe: 'Kas Tunai', entitas: 'Management', noRek: '-', saldoAkhir: 12500000 }
+              ]
+            },
+            tagihan: {
+              ok: true, activeTA: '2026/2027', bruto: 4200000000, diskon: 350000000, netto: 3850000000,
+              dibayar: 2150000000, sisaTotal: 1700000000, sisaJatuhTempo: 420000000, sisaBelumJatuhTempo: 1120000000, sisaAlumni: 160000000,
+              kolektibilitasPct: 55.8,
+              perUnit: [{ unit: 'SDIT Al Qalam', netto: 2050000000, dibayar: 1200000000, sisa: 850000000, jatuhTempo: 210000000, persen: 58.5 }],
+              perKategori: [{ kategori: 'SPP', netto: 2400000000, dibayar: 1350000000, sisa: 1050000000, persen: 56.3 }],
+              penerimaanHariIni: { total: 14500000, cash: 3500000, bank: 11000000, count: 9 },
+              penerimaanBulanIni: { total: 345000000, cash: 48000000, bank: 297000000, count: 280 }
+            },
+            siswa: {
+              ok: true, totalAktif: 569, laki: 292, perempuan: 277, yatim: 14, anakKaryawan: 23, alumni: 28,
+              perUnit: [{ unit: 'SDIT Al Qalam', total: 298, laki: 155, perempuan: 143, yatim: 8, anakKaryawan: 15 }, { unit: 'SMPIT Al Qalam', total: 271, laki: 137, perempuan: 134, yatim: 6, anakKaryawan: 8 }],
+              spmb: { ok: true, total: 71, formulirLunas: 71, observasi: 71, lulus: 68, daftarUlang: 42, perUnit: [{ unit: 'SDIT Al Qalam', total: 31, formulirLunas: 31, observasi: 31, lulus: 30, daftarUlang: 20, kuota: 60 }, { unit: 'SMPIT Al Qalam', total: 40, formulirLunas: 40, observasi: 40, lulus: 38, daftarUlang: 22, kuota: 64 }] }
+            },
+            sdm: {
+              ok: true, totalAktif: 80, statusCounts: [{ label: 'Tetap', count: 54 }, { label: 'Kontrak', count: 26 }],
+              todayAttendance: { tanggal: formatLocalIsoDate(new Date()), hadirTepat: 64, terlambat: 5, izinCuti: 3, belumAbsen: 8, terlambatList: [], izinList: [], belumAbsenList: [] },
+              monthAttendance: { totalScan: 1420, hadir: 1290, terlambat: 74, izinCuti: 48, alpha: 8 },
+              perUnit: [{ unit: 'SDIT Al Qalam', total: 38, hadirTepat: 32, terlambat: 2, izinCuti: 1, belumAbsen: 3 }],
+              kontrakExpiring: [], pinjaman: { aktifCount: 6, outstanding: 24500000, menungguCount: 1 }, cutiMenungguCount: 2
+            }
+          };
+        }
+        if (res && res.success) {
+          execSummaryState = res;
+          await idbSetVal(STORAGE_EXEC_CACHE_KEY, res);
+        }
+      } catch (e) {}
+      finally {
+        execLoading = false;
+        renderExecutiveTabs();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+    }
+
+    function setExecKeuEntFilter(ent) {
+      execKeuEntFilter = ent || 'ALL';
+      renderExecutiveKeuanganTab();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function openExecSdmDrillModal(kind) {
+      const att = execSummaryState?.sdm?.todayAttendance;
+      if (!att) return;
+      const modal = document.getElementById('execSdmDetailModal');
+      const titleEl = document.getElementById('execSdmModalTitle');
+      const bodyEl = document.getElementById('execSdmModalBody');
+      if (!modal || !titleEl || !bodyEl) return;
+      let list = [];
+      let label = 'Detail Kehadiran';
+      if (kind === 'terlambat') { list = att.terlambatList || []; label = `Terlambat Hari Ini (${att.terlambat})`; }
+      else if (kind === 'izin') { list = att.izinList || []; label = `Izin / Cuti / Sakit Hari Ini (${att.izinCuti})`; }
+      else { list = att.belumAbsenList || []; label = `Belum Scan Absen Hari Ini (${att.belumAbsen})`; }
+
+      titleEl.innerText = label;
+      bodyEl.innerHTML = list.length ? list.map(it => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${escPersonalHtml(it.nama)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escPersonalHtml(it.unit)} &bull; ${escPersonalHtml(it.jabatan || '-')}</div>
+          </div>
+          <div class="text-right shrink-0">
+            ${it.jamMasuk ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono font-bold text-[10px]">${escPersonalHtml(it.jamMasuk)}</span>` : ''}
+            ${it.keterangan ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">${escPersonalHtml(it.keterangan)}</span>` : ''}
+          </div>
+        </div>
+      `).join('') : `<div class="py-6 text-center text-slate-400">Tidak ada data pada kategori ini.</div>`;
+      modal.classList.remove('hidden');
+    }
+
+    function renderExecHeaderStripHtml_(title, sub) {
+      const cntCuti = pState.approvalCuti?.length || 0;
+      const cntPinj = pState.approvalPinjaman?.length || 0;
+      const cntAng = pState.approvalAnggaranTransaksi?.length || 0;
+      const totalPend = cntCuti + cntPinj + cntAng;
+      const ts = execSummaryState?.generatedAt ? `Update: ${escPersonalHtml(execSummaryState.generatedAt)}` : (execLoading ? 'Menyinkronkan data...' : '');
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold text-slate-900 truncate">${escPersonalHtml(title)}</h2>
+            <p class="text-[10px] text-slate-500 truncate">${escPersonalHtml(sub)}${ts ? ' &bull; ' + ts : ''}</p>
+          </div>
+          <button type="button" onclick="loadExecutiveSummary(true)" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-emerald-800 font-bold text-[11px] flex items-center gap-1 shadow-sm ${execLoading ? 'opacity-60' : ''}">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 ${execLoading ? 'animate-spin' : ''}"></i><span>Sync</span>
+          </button>
+        </div>
+        ${totalPend > 0 ? `
+          <button type="button" onclick="switchPersonalTab('approval')" class="w-full text-left bg-rose-50 border border-rose-200 text-rose-900 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+            <div class="text-[11px] font-extrabold truncate">Ada <strong>${totalPend} pengajuan</strong> menunggu persetujuan Anda</div>
+            <span class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold">Buka &rarr;</span>
+          </button>
+        ` : ''}
+      `;
+    }
+
+    function renderExecutiveTabs() {
+      if (!isYayasanBoardSession()) return;
+      renderExecutiveKeuanganTab();
+      renderExecutiveTagihanTab();
+      renderExecutiveSiswaTab();
+      renderExecutiveSdmTab();
+    }
+
+    function renderExecutiveKeuanganTab() {
+      const box = document.getElementById('tab-exec-keu');
+      if (!box) return;
+      const k = execSummaryState?.keuangan;
+      if (!k) {
+        box.innerHTML = renderExecHeaderStripHtml_('Ringkasan Keuangan & Kas/Bank', 'Posisi likuiditas real-time Yayasan') +
+          `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${execLoading ? 'Memuat saldo Kas/Bank & Keuangan...' : 'Belum ada data keuangan.'}</div>`;
+        return;
+      }
+
+      const entList = ['ALL', ...Array.from(new Set((k.accounts || []).map(a => a.entitas).filter(Boolean)))];
+      const filteredAcc = (k.accounts || []).filter(a => execKeuEntFilter === 'ALL' || a.entitas === execKeuEntFilter);
+      const arusBln = k.arusBulanIni || { masuk: 0, keluar: 0, surplus: 0 };
+
+      box.innerHTML = `
+        ${renderExecHeaderStripHtml_('Keuangan & Saldo Kas/Bank', 'Konsolidasi Yayasan, Management, Unit & BOS')}
+        <div class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-lg space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-[10px] text-emerald-200 uppercase font-bold">
+            <span>Total Saldo Kas &amp; Bank Yayasan</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-amber-200">${filteredAcc.length} Akun</span>
+          </div>
+          <div class="text-2xl font-extrabold font-mono tracking-tight">${formatNominalPersonal(k.totalSaldo)}</div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-xs">
+            <div class="bg-black/15 rounded-xl p-2">
+              <div class="text-[10px] text-emerald-200">Dana Bebas / Yayasan</div>
+              <div class="font-mono font-extrabold text-sm">${formatNominalPersonal(k.saldoBebas)}</div>
+            </div>
+            <div class="bg-black/15 rounded-xl p-2">
+              <div class="text-[10px] text-amber-200">Dana Terikat (ARKAS BOS)</div>
+              <div class="font-mono font-extrabold text-sm">${formatNominalPersonal(k.saldoBos)}</div>
+            </div>
+          </div>
+        </div>
+
+        ${k.kasLoketSaldo > 0 || k.setoranMenungguCount > 0 ? `
+          <div class="bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl px-3.5 py-2.5 text-[11px] flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold">Kas Tunai di Loket Kasir (POS): ${formatNominalPersonal(k.kasLoketSaldo)}</div>
+              <div class="text-[10px] text-amber-800">${k.setoranMenungguCount} batch setoran (${formatNominalPersonal(k.setoranMenungguNominal)}) menunggu verifikasi Keuangan</div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm">
+            <div class="text-[10px] font-bold text-slate-500">Arus Kas Bulan Ini (${escPersonalHtml(arusBln.bulan || '')})</div>
+            <div class="mt-1 space-y-0.5 text-[11px]">
+              <div class="flex justify-between"><span class="text-slate-500">Masuk:</span><strong class="text-emerald-700 font-mono">${formatNominalPersonal(arusBln.masuk)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Keluar:</span><strong class="text-rose-600 font-mono">${formatNominalPersonal(arusBln.keluar)}</strong></div>
+              <div class="flex justify-between border-t pt-1 mt-1"><span class="font-bold">Surplus:</span><strong class="font-mono ${arusBln.surplus >= 0 ? 'text-emerald-800' : 'text-rose-700'}">${formatNominalPersonal(arusBln.surplus)}</strong></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm">
+            <div class="text-[10px] font-bold text-slate-500">Serapan Anggaran</div>
+            <div class="mt-1.5 space-y-2 text-[11px]">
+              <div>
+                <div class="flex justify-between font-bold"><span>RKAS</span><span class="text-emerald-700">${k.serapanRkas?.persen || 0}%</span></div>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-0.5"><div class="bg-emerald-600 h-1.5 rounded-full" style="width:${Math.min(100, k.serapanRkas?.persen || 0)}%"></div></div>
+                <div class="text-[9px] text-slate-400 mt-0.5">Cair: ${formatNominalPersonal(k.serapanRkas?.dicairkan || 0)}</div>
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>ARKAS BOS</span><span class="text-teal-700">${k.serapanBos?.persen || 0}%</span></div>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-0.5"><div class="bg-teal-600 h-1.5 rounded-full" style="width:${Math.min(100, k.serapanBos?.persen || 0)}%"></div></div>
+                <div class="text-[9px] text-slate-400 mt-0.5">Belanja: ${formatNominalPersonal(k.serapanBos?.belanja || 0)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold text-slate-800">Saldo per Rekening Bank &amp; Kas</h3>
+          </div>
+          <div class="flex gap-1 overflow-x-auto pb-1 text-[10px] font-bold">
+            ${entList.map(e => `<button type="button" onclick="setExecKeuEntFilter('${escPersonalHtml(e)}')" class="shrink-0 px-2.5 py-1 rounded-full border ${execKeuEntFilter === e ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-slate-50 text-slate-600 border-slate-200'}">${e === 'ALL' ? 'Semua' : escPersonalHtml(e)}</button>`).join('')}
+          </div>
+          <div class="space-y-2">
+            ${filteredAcc.length ? filteredAcc.map(a => {
+              const isCash = /kas|tunai/i.test(a.tipe);
+              const isBos = a.id.indexOf('BOS') >= 0 || a.nama.toLowerCase().indexOf('bos') >= 0;
+              const badgeCls = isBos ? 'bg-teal-100 text-teal-900' : (isCash ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900');
+              return `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-slate-900 text-xs truncate">${escPersonalHtml(a.nama)}</div>
+                    <div class="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-500">
+                      <span class="px-1.5 py-0.5 rounded font-bold text-[9px] ${badgeCls}">${escPersonalHtml(a.tipe)}</span>
+                      <span class="truncate">${escPersonalHtml(a.entitas)}${a.noRek && a.noRek !== '-' ? ' &bull; ' + escPersonalHtml(a.noRek) : ''}</span>
+                    </div>
+                  </div>
+                  <div class="text-right font-mono font-extrabold text-xs shrink-0 ${a.saldoAkhir >= 0 ? 'text-emerald-800' : 'text-rose-700'}">
+                    ${formatNominalPersonal(a.saldoAkhir)}
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="text-center py-4 text-xs text-slate-400">Tidak ada akun pada entitas ini.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExecutiveTagihanTab() {
+      const box = document.getElementById('tab-exec-tagihan');
+      if (!box) return;
+      const t = execSummaryState?.tagihan;
+      if (!t) {
+        box.innerHTML = renderExecHeaderStripHtml_('Tagihan & Penerimaan Siswa', 'Ringkasan piutang & realisasi pembayaran POS') +
+          `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${execLoading ? 'Memuat data Tagihan Siswa...' : 'Belum ada data tagihan.'}</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        ${renderExecHeaderStripHtml_('Tagihan & Piutang Siswa (POS)', 'Tahun Ajaran ' + escPersonalHtml(t.activeTA || '2026/2027'))}
+        <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-emerald-900 text-white rounded-2xl p-4 shadow-lg space-y-2.5">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase text-emerald-200">
+            <span>Total Sisa Piutang Siswa</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-100">Kolektibilitas ${t.kolektibilitasPct || 0}%</span>
+          </div>
+          <div class="text-2xl font-extrabold font-mono">${formatNominalPersonal(t.sisaTotal)}</div>
+          <div class="w-full bg-white/15 h-2 rounded-full overflow-hidden">
+            <div class="bg-amber-400 h-2 rounded-full" style="width:${Math.min(100, t.kolektibilitasPct || 0)}%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1 text-[10px]">
+            <div class="bg-black/20 rounded-xl p-2">
+              <div class="text-emerald-200">Jatuh Tempo</div>
+              <div class="font-mono font-extrabold text-amber-300 mt-0.5">${formatNominalPersonal(t.sisaJatuhTempo)}</div>
+            </div>
+            <div class="bg-black/20 rounded-xl p-2">
+              <div class="text-emerald-200">Belum JT (1 TA)</div>
+              <div class="font-mono font-extrabold mt-0.5">${formatNominalPersonal(t.sisaBelumJatuhTempo)}</div>
+            </div>
+            <div class="bg-black/20 rounded-xl p-2">
+              <div class="text-emerald-200">Alumni/TA Lalu</div>
+              <div class="font-mono font-extrabold text-rose-200 mt-0.5">${formatNominalPersonal(t.sisaAlumni)}</div>
+            </div>
+          </div>
+          <div class="text-[10px] text-emerald-200/90 flex justify-between pt-1 border-t border-white/10">
+            <span>Netto (setelah diskon): <strong>${formatNominalPersonal(t.netto)}</strong></span>
+            <span>Terbayar: <strong>${formatNominalPersonal(t.dibayar)}</strong></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm">
+            <div class="text-[10px] font-bold text-emerald-800 uppercase">Masuk POS Hari Ini</div>
+            <div class="text-base font-extrabold font-mono text-emerald-900 mt-1">${formatNominalPersonal(t.penerimaanHariIni?.total || 0)}</div>
+            <div class="text-[10px] text-slate-500 mt-1">Cash: <strong>${formatNominalPersonal(t.penerimaanHariIni?.cash || 0)}</strong></div>
+            <div class="text-[10px] text-slate-500">Bank: <strong>${formatNominalPersonal(t.penerimaanHariIni?.bank || 0)}</strong></div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-sky-200 shadow-sm">
+            <div class="text-[10px] font-bold text-sky-800 uppercase">Masuk POS Bulan Ini</div>
+            <div class="text-base font-extrabold font-mono text-sky-900 mt-1">${formatNominalPersonal(t.penerimaanBulanIni?.total || 0)}</div>
+            <div class="text-[10px] text-slate-500 mt-1">Cash: <strong>${formatNominalPersonal(t.penerimaanBulanIni?.cash || 0)}</strong></div>
+            <div class="text-[10px] text-slate-500">Bank: <strong>${formatNominalPersonal(t.penerimaanBulanIni?.bank || 0)}</strong></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-extrabold text-slate-800">Sisa Piutang per Unit</h3>
+          <div class="space-y-2">
+            ${(t.perUnit || []).map(u => `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="font-extrabold text-slate-900">${escPersonalHtml(u.unit)}</span>
+                  <span class="font-mono font-extrabold text-rose-700">${formatNominalPersonal(u.sisa)}</span>
+                </div>
+                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-600 h-1.5 rounded-full" style="width:${Math.min(100, u.persen || 0)}%"></div></div>
+                <div class="flex justify-between text-[10px] text-slate-500">
+                  <span>Lunas ${u.persen || 0}% (${formatNominalPersonal(u.dibayar)})</span>
+                  <span>JT: <strong class="text-amber-800">${formatNominalPersonal(u.jatuhTempo || 0)}</strong></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800">Sisa Piutang per Jenis Biaya</h3>
+          <div class="space-y-2">
+            ${(t.perKategori || []).map(k => `
+              <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 last:border-0">
+                <div>
+                  <div class="font-bold text-slate-800">${escPersonalHtml(k.kategori)}</div>
+                  <div class="text-[10px] text-slate-500">Terbayar ${k.persen || 0}% dari ${formatNominalPersonal(k.netto)}</div>
+                </div>
+                <div class="font-mono font-extrabold text-slate-900">${formatNominalPersonal(k.sisa)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExecutiveSiswaTab() {
+      const box = document.getElementById('tab-exec-siswa');
+      if (!box) return;
+      const s = execSummaryState?.siswa;
+      if (!s) {
+        box.innerHTML = renderExecHeaderStripHtml_('Data Siswa & Progres SPMB', 'Statistik peserta didik & penerimaan siswa baru') +
+          `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${execLoading ? 'Memuat data Siswa & SPMB...' : 'Belum ada data siswa.'}</div>`;
+        return;
+      }
+
+      const sp = s.spmb || {};
+      box.innerHTML = `
+        ${renderExecHeaderStripHtml_('Informasi Siswa & SPMB', 'Data Induk Siswa (SIS) & Calon Siswa Baru')}
+        <div class="bg-gradient-to-br from-teal-900 to-emerald-800 text-white rounded-2xl p-4 shadow-lg space-y-2.5">
+          <div class="text-[10px] font-bold uppercase text-emerald-200">Total Siswa Aktif Yayasan</div>
+          <div class="flex items-end justify-between gap-2">
+            <div class="text-3xl font-extrabold font-mono">${s.totalAktif || 0} <span class="text-xs font-semibold text-emerald-200">Siswa</span></div>
+            <div class="text-right text-[11px]">
+              <div>Laki-laki: <strong>${s.laki || 0}</strong> &bull; Perempuan: <strong>${s.perempuan || 0}</strong></div>
+              <div class="text-emerald-200 text-[10px]">Alumni tercatat: ${s.alumni || 0}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-[11px]">
+            <div class="bg-black/15 rounded-xl p-2">Siswa Yatim/Piatu: <strong class="text-amber-300">${s.yatim || 0}</strong></div>
+            <div class="bg-black/15 rounded-xl p-2">Anak Karyawan: <strong class="text-amber-300">${s.anakKaryawan || 0}</strong></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-extrabold text-slate-800">Jumlah Siswa Aktif per Unit</h3>
+          <div class="space-y-2">
+            ${(s.perUnit || []).map(u => `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-900 text-xs">${escPersonalHtml(u.unit)}</div>
+                  <div class="text-[10px] text-slate-500">L: ${u.laki} &bull; P: ${u.perempuan} &bull; Yatim: ${u.yatim} &bull; Anak Karyawan: ${u.anakKaryawan}</div>
+                </div>
+                <div class="text-base font-extrabold text-emerald-800 font-mono shrink-0">${u.total}</div>
+              </div>
+            `).join('') || `<div class="text-xs text-slate-400 text-center py-3">Belum ada rincian per unit.</div>`}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-extrabold text-slate-800">Progres SPMB Berjalan</h3>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">Total: ${sp.total || 0} Pendaftar</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><div class="text-sm font-extrabold text-slate-900">${sp.formulirLunas || 0}</div><div class="text-slate-500">Formulir</div></div>
+            <div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><div class="text-sm font-extrabold text-sky-800">${sp.observasi || 0}</div><div class="text-sky-700">Observasi</div></div>
+            <div class="p-2 rounded-xl bg-amber-50 border border-amber-200"><div class="text-sm font-extrabold text-amber-800">${sp.lulus || 0}</div><div class="text-amber-700">Lulus</div></div>
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-sm font-extrabold text-emerald-800">${sp.daftarUlang || 0}</div><div class="text-emerald-700">Daftar Ulang</div></div>
+          </div>
+          <div class="space-y-2 pt-1">
+            ${(sp.perUnit || []).map(u => `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1">
+                <div class="flex justify-between items-center font-extrabold text-slate-900">
+                  <span>${escPersonalHtml(u.unit)}</span>
+                  <span class="text-emerald-800">${u.total}${u.kuota ? ' / Kuota ' + u.kuota : ''} pendaftar</span>
+                </div>
+                <div class="text-[10px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                  <span>Formulir: <strong>${u.formulirLunas}</strong></span>
+                  <span>Obs: <strong>${u.observasi}</strong></span>
+                  <span>Lulus: <strong>${u.lulus}</strong></span>
+                  <span class="text-emerald-800">Daftar Ulang: <strong>${u.daftarUlang}</strong></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExecutiveSdmTab() {
+      const box = document.getElementById('tab-exec-sdm');
+      if (!box) return;
+      const d = execSummaryState?.sdm;
+      if (!d) {
+        box.innerHTML = renderExecHeaderStripHtml_('Informasi Pegawai & Kehadiran', 'Monitoring GTK, absensi harian & kontrak HRIS') +
+          `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${execLoading ? 'Memuat data SDM & Kehadiran...' : 'Belum ada data kepegawaian.'}</div>`;
+        return;
+      }
+
+      const att = d.todayAttendance || {};
+      const mAtt = d.monthAttendance || {};
+      const pinj = d.pinjaman || {};
+
+      box.innerHTML = `
+        ${renderExecHeaderStripHtml_('Pegawai & Kehadiran Live', 'HRIS Utama • Tanggal ' + escPersonalHtml(att.tanggal || '-'))}
+        <div class="bg-gradient-to-br from-emerald-950 to-slate-900 text-white rounded-2xl p-4 shadow-lg space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase text-emerald-200">Total Pegawai / GTK Aktif</span>
+            <span class="text-2xl font-extrabold font-mono">${d.totalAktif || 0} <span class="text-xs font-semibold text-emerald-200">Orang</span></span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            ${(d.statusCounts || []).map(sc => `<span class="px-2 py-0.5 rounded-full bg-white/15 font-bold">${escPersonalHtml(sc.label)}: ${sc.count}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800">Kehadiran Pegawai Hari Ini</h3>
+            <span class="text-[10px] text-slate-400">Ketuk kartu untuk rincian nama</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px]">
+            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-base font-extrabold text-emerald-800">${att.hadirTepat || 0}</div>
+              <div class="text-emerald-700 font-bold">Hadir</div>
+            </div>
+            <button type="button" onclick="openExecSdmDrillModal('terlambat')" class="p-2 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-400 text-center">
+              <div class="text-base font-extrabold text-amber-800">${att.terlambat || 0}</div>
+              <div class="text-amber-700 font-bold underline">Telat</div>
+            </button>
+            <button type="button" onclick="openExecSdmDrillModal('izin')" class="p-2 rounded-xl bg-sky-50 border border-sky-200 hover:border-sky-400 text-center">
+              <div class="text-base font-extrabold text-sky-800">${att.izinCuti || 0}</div>
+              <div class="text-sky-700 font-bold underline">Izin/Cuti</div>
+            </button>
+            <button type="button" onclick="openExecSdmDrillModal('belum')" class="p-2 rounded-xl bg-rose-50 border border-rose-200 hover:border-rose-400 text-center">
+              <div class="text-base font-extrabold text-rose-700">${att.belumAbsen || 0}</div>
+              <div class="text-rose-700 font-bold underline">Belum</div>
+            </button>
+          </div>
+          <div class="space-y-1.5 pt-2">
+            ${(d.perUnit || []).map(u => `
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                <div class="font-bold text-slate-800 truncate">${escPersonalHtml(u.unit)} <span class="text-slate-400 font-semibold">(${u.total})</span></div>
+                <div class="shrink-0 font-mono text-[10px] space-x-1.5">
+                  <span class="text-emerald-700 font-bold">H:${u.hadirTepat}</span>
+                  <span class="text-amber-700 font-bold">T:${u.terlambat}</span>
+                  <span class="text-sky-700 font-bold">I:${u.izinCuti}</span>
+                  <span class="text-rose-600 font-bold">B:${u.belumAbsen}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1">
+            <div class="text-[10px] font-bold text-slate-500">Rekap Absensi Bulan Ini</div>
+            <div class="text-[11px] flex justify-between"><span>Hadir Normal:</span><strong class="text-emerald-700">${mAtt.hadir || 0}</strong></div>
+            <div class="text-[11px] flex justify-between"><span>Telat/Anomali:</span><strong class="text-amber-700">${mAtt.terlambat || 0}</strong></div>
+            <div class="text-[11px] flex justify-between"><span>Izin/Cuti:</span><strong class="text-sky-700">${mAtt.izinCuti || 0}</strong></div>
+            <div class="text-[11px] flex justify-between"><span>Alpha:</span><strong class="text-rose-700">${mAtt.alpha || 0}</strong></div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-1">
+            <div class="text-[10px] font-bold text-slate-500">Pinjaman &amp; Cuti Antre</div>
+            <div class="text-sm font-extrabold font-mono text-indigo-800">${formatNominalPersonal(pinj.outstanding || 0)}</div>
+            <div class="text-[10px] text-slate-500">${pinj.aktifCount || 0} pinjaman aktif berjalan</div>
+            <div class="text-[10px] text-amber-800 font-bold pt-1">Antrean: ${d.cutiMenungguCount || 0} cuti &bull; ${pinj.menungguCount || 0} pinjaman</div>
+          </div>
+        </div>
+
+        ${(d.kontrakExpiring || []).length ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2 text-xs">
+            <h3 class="font-extrabold text-amber-950 text-xs">Kontrak Kerja Akan Habis (&le; 60 Hari)</h3>
+            ${(d.kontrakExpiring || []).map(k => `
+              <div class="flex justify-between items-center gap-2 py-1 border-b border-amber-200/70 last:border-0 text-[11px]">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${escPersonalHtml(k.nama)}</div>
+                  <div class="text-[10px] text-amber-800 truncate">${escPersonalHtml(k.unit)} &bull; ${escPersonalHtml(k.jenis)}</div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 font-extrabold text-[10px]">${k.sisaHari <= 0 ? 'Lewat ' + Math.abs(k.sisaHari) + ' hr' : k.sisaHari + ' hr lagi'}</span>
+                  <div class="text-[9px] text-slate-500 mt-0.5">${escPersonalHtml(k.tglSelesai)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+    }
+
     async function handleChangePersonalPassword(e) {
       e.preventDefault();
       const oldPw = document.getElementById('pwOld').value;
@@ -3764,7 +4349,7 @@
         }
         document.getElementById('firstLoginPasswordBanner')?.classList.add('hidden');
         Swal.fire('Berhasil', msg || 'Password berhasil diperbarui!', 'success').then(() => {
-          if (wasForced) switchPersonalTab('home', true);
+          if (wasForced) switchPersonalTab(isYayasanBoardSession() ? 'exec-keu' : 'home', true);
         });
       };
       if (isLiveBackend) {
