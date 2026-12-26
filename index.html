@@ -129,6 +129,10 @@
         <button id="btnPersonalLogin" type="submit" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold rounded-xl text-sm shadow-lg shadow-emerald-700/20 transition">
           Masuk ke HRIS Personal
         </button>
+        <button id="btnInstallPwaLogin" type="button" onclick="installHrisPwaApp()" class="hidden w-full py-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-extrabold rounded-xl text-xs transition items-center justify-center gap-1.5">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 text-amber-700"></i>
+          <span id="btnInstallPwaLoginLabel">Pasang Aplikasi di HP</span>
+        </button>
         <p class="text-[11px] text-center text-slate-500 leading-snug">
           Pegawai: login otomatis memakai <strong class="text-slate-700">ID Pegawai (NIP)</strong> &amp; password standar <strong class="text-slate-700">123456</strong>.
         </p>
@@ -157,6 +161,10 @@
         </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
+        <button id="btnInstallPwaHeader" type="button" onclick="installHrisPwaApp()" title="Pasang Aplikasi ke Layar Utama HP" class="hidden px-2 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[10px] font-extrabold items-center gap-1 shadow">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span id="btnInstallPwaHeaderLabel">Pasang</span>
+        </button>
         <button id="btnHeaderExecProfil" type="button" onclick="openExecProfileView()" title="Profil &amp; Ganti Password" class="hidden p-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200">
           <i data-lucide="user-cog" class="w-4 h-4"></i>
         </button>
@@ -1442,8 +1450,70 @@
       return String(text || '');
     }
 
+    let deferredHrisPwaPrompt = null;
+
+    function isHrisStandalone_() {
+      try {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      } catch (e) { return false; }
+    }
+
+    function isHrisIosDevice_() {
+      try {
+        const ua = navigator.userAgent || '';
+        return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      } catch (e) { return false; }
+    }
+
+    function updateHrisInstallButtonsUI_() {
+      const loginBtn = document.getElementById('btnInstallPwaLogin');
+      const hdrBtn = document.getElementById('btnInstallPwaHeader');
+      const loginLbl = document.getElementById('btnInstallPwaLoginLabel');
+      const show = !isHrisStandalone_() && (Boolean(deferredHrisPwaPrompt) || isHrisIosDevice_());
+      [loginBtn, hdrBtn].forEach(btn => {
+        if (!btn) return;
+        btn.classList.toggle('hidden', !show);
+        btn.classList.toggle('inline-flex', show);
+      });
+      if (loginLbl) {
+        loginLbl.textContent = isHrisIosDevice_() && !deferredHrisPwaPrompt
+          ? 'Cara Pasang di iPhone / Safari'
+          : 'Pasang Aplikasi di HP';
+      }
+      if (show && typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredHrisPwaPrompt = e;
+      updateHrisInstallButtonsUI_();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredHrisPwaPrompt = null;
+      updateHrisInstallButtonsUI_();
+    });
+
+    async function installHrisPwaApp() {
+      if (deferredHrisPwaPrompt) {
+        deferredHrisPwaPrompt.prompt();
+        try {
+          const choice = await deferredHrisPwaPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') deferredHrisPwaPrompt = null;
+        } catch (e) {}
+        updateHrisInstallButtonsUI_();
+        return;
+      }
+      if (isHrisIosDevice_()) {
+        alert('Cara memasang HRIS Personal di iPhone/iPad:\n\n1. Ketuk ikon Share (kotak panah ke atas) di bilah Safari.\n2. Pilih "Tambahkan ke Layar Utama" (Add to Home Screen).\n3. Ketuk "Tambah" (Add).');
+        return;
+      }
+      alert('Untuk memasang di HP Android:\nKetuk menu titik tiga (⋮) di pojok kanan atas browser Chrome, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".');
+    }
+
     function registerPwaManifest() {
       try {
+        updateHrisInstallButtonsUI_();
         if (isGasPersonal) {
           const manifest = {
             name: 'HRIS Personal • SIT Al Qalam',
