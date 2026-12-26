@@ -179,7 +179,7 @@
       <div class="min-w-0 flex-1" onclick="handleFloatingNotifClick()">
         <div class="flex items-center justify-between gap-2">
           <span id="floatingNotifTitle" class="font-extrabold text-xs text-slate-900 truncate">Notifikasi Baru</span>
-          <span class="text-[9px] font-bold text-emerald-700 shrink-0">Baru saja</span>
+          <span id="floatingNotifActionHint" class="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0">Ketuk Buka &rarr;</span>
         </div>
         <div id="floatingNotifBody" class="text-[11px] text-slate-600 leading-snug line-clamp-2 mt-0.5">-</div>
       </div>
@@ -756,6 +756,48 @@
     let floatingNotifTimer = null;
     let currentFloatingNotif = null;
     let sharedAudioCtx = null;
+    const STORAGE_READ_VIRTUAL_NOTIF_KEY = 'HRIS_ALQALAM_READ_VIRTUAL_NOTIF_V1';
+    let lastKnownApprovalSig = '';
+
+    function getReadVirtualNotifIds_() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_READ_VIRTUAL_NOTIF_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function markVirtualNotifsReadLocal_(ids) {
+      try {
+        const prev = getReadVirtualNotifIds_();
+        const set = new Set(prev.concat((ids || []).filter(Boolean)));
+        localStorage.setItem(STORAGE_READ_VIRTUAL_NOTIF_KEY, JSON.stringify(Array.from(set).slice(-160)));
+      } catch (e) {}
+    }
+
+    function isNotifUnreadClient_(n) {
+      if (!n) return false;
+      if (String(n.Status_Baca || 'Belum').toLowerCase() === 'dibaca') return false;
+      if (n.ID_Notif && String(n.ID_Notif).indexOf('LIVE-') === 0) {
+        if (getReadVirtualNotifIds_().includes(n.ID_Notif)) return false;
+      }
+      return true;
+    }
+
+    function getApprovalRouteForNotif(n) {
+      if (n && n._route && n._route.tab) {
+        return { tab: n._route.tab, sub: n._route.sub || '', isApproval: n._route.tab === 'approval' };
+      }
+      const tipe = String((n && n.Tipe) || '').trim().toLowerCase();
+      if (tipe === 'approval_cuti') return { tab: 'approval', sub: 'cuti', isApproval: true };
+      if (tipe === 'approval_pinjaman') return { tab: 'approval', sub: 'pinjaman', isApproval: true };
+      if (tipe === 'approval_anggaran' || tipe === 'approval_non_anggaran' || tipe === 'approval_refund' || tipe === 'approval') {
+        return { tab: 'approval', sub: 'anggaran', isApproval: true };
+      }
+      if (tipe === 'approval_presensi' || tipe === 'status_presensi') return { tab: 'scanlog', sub: '', isApproval: tipe === 'approval_presensi' };
+      if (tipe === 'status_cuti') return { tab: 'cuti', sub: '', isApproval: false };
+      if (tipe === 'pinjaman' || tipe === 'status_pinjaman') return { tab: 'pinjaman', sub: '', isApproval: false };
+      return { tab: isYayasanBoardSession() ? 'approval' : 'home', sub: 'anggaran', isApproval: false };
+    }
 
     function unlockNotificationAudio() {
       try {
@@ -769,37 +811,52 @@
       } catch (e) { return null; }
     }
 
-    function playNotificationChime() {
+    function playNotificationChime(isApproval) {
       try {
         const ctx = unlockNotificationAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
-        [880, 1174.66].forEach((freq, idx) => {
+        const notes = isApproval
+          ? [
+              { freq: 880, start: 0.00, dur: 0.14 },
+              { freq: 1108.73, start: 0.12, dur: 0.14 },
+              { freq: 1318.51, start: 0.24, dur: 0.22 },
+              { freq: 880, start: 0.58, dur: 0.14 },
+              { freq: 1108.73, start: 0.70, dur: 0.14 },
+              { freq: 1318.51, start: 0.82, dur: 0.26 }
+            ]
+          : [
+              { freq: 880, start: 0.00, dur: 0.20 },
+              { freq: 1174.66, start: 0.15, dur: 0.22 }
+            ];
+        notes.forEach(item => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-          gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.22);
+          osc.type = isApproval ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(item.freq, now + item.start);
+          gain.gain.setValueAtTime(0.0001, now + item.start);
+          gain.gain.exponentialRampToValueAtTime(isApproval ? 0.24 : 0.16, now + item.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + item.start + item.dur);
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start(now + idx * 0.14);
-          osc.stop(now + idx * 0.14 + 0.24);
+          osc.start(now + item.start);
+          osc.stop(now + item.start + item.dur + 0.03);
         });
       } catch (e) {}
     }
 
-    function triggerNotifRingAndVibrate() {
-      playNotificationChime();
+    function triggerNotifRingAndVibrate(isApproval) {
+      playNotificationChime(!!isApproval);
       try {
-        if (navigator.vibrate) navigator.vibrate([140, 60, 140]);
+        if (navigator.vibrate) {
+          navigator.vibrate(isApproval ? [240, 80, 240, 80, 320] : [140, 60, 140]);
+        }
       } catch (e) {}
     }
 
     function updateNotifBellBadgeUI() {
       const list = pState?.notifications || [];
-      const unread = list.filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+      const unread = list.filter(n => isNotifUnreadClient_(n)).length;
       const badge = document.getElementById('notifHeaderBadge');
       if (badge) {
         if (unread > 0) {
@@ -838,15 +895,19 @@
       if (!box) return;
       const list = pState?.notifications || [];
       box.innerHTML = list.length ? list.map((n, idx) => {
-        const unread = String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca';
+        const unread = isNotifUnreadClient_(n);
+        const route = getApprovalRouteForNotif(n);
         return `
           <div onclick="openNotificationTargetByIndex(${idx})" class="p-3 rounded-2xl border cursor-pointer transition ${unread ? 'bg-emerald-50 border-emerald-300 shadow-sm' : 'bg-white border-slate-200 opacity-85'}">
             <div class="flex items-start justify-between gap-2">
-              <div class="font-extrabold text-slate-800 text-xs">${n.Judul || 'Notifikasi'}</div>
+              <div class="font-extrabold text-slate-800 text-xs">${escPersonalHtml(n.Judul || 'Notifikasi')}</div>
               ${unread ? '<span class="shrink-0 w-2 h-2 rounded-full bg-rose-600 mt-1"></span>' : ''}
             </div>
-            <div class="text-[11px] text-slate-600 mt-0.5 break-words">${n.Pesan || '-'}</div>
-            <div class="text-[10px] text-slate-400 mt-1">${n.Created_At || ''}</div>
+            <div class="text-[11px] text-slate-600 mt-0.5 break-words">${escPersonalHtml(n.Pesan || '-')}</div>
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <span class="text-[10px] text-slate-400">${escPersonalHtml(n.Created_At || '')}</span>
+              ${route.isApproval ? '<span class="text-[9.5px] font-extrabold text-emerald-700">Ketuk ke Approval &rarr;</span>' : ''}
+            </div>
           </div>
         `;
       }).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada notifikasi.</div>`;
@@ -880,31 +941,48 @@
         const perm = await Notification.requestPermission();
         updateNotifPermissionStatusUI();
         if (perm === 'granted') {
-          triggerNotifRingAndVibrate();
-          new Notification('HRIS Personal Al Qalam', { body: 'Notifikasi HRIS Personal berhasil diaktifkan.' });
+          triggerNotifRingAndVibrate(true);
+          dispatchSystemNotificationWithClick_({
+            ID_Notif: 'TEST-' + Date.now(),
+            Judul: 'Notifikasi Approval HRIS Aktif',
+            Pesan: 'Setiap approval baru akan berdering, bergetar, dan bisa diklik langsung ke halaman Approval.',
+            Tipe: 'approval_anggaran'
+          });
         }
       } catch (e) {}
     }
 
     function testNotifRingVibrate() {
       unlockNotificationAudio();
-      triggerNotifRingAndVibrate();
-      showFloatingNotifBanner({ Judul: 'Tes Notifikasi HRIS Personal', Pesan: 'Suara dering & getar perangkat berfungsi dengan baik.' });
+      const sample = {
+        ID_Notif: 'TEST-RING-' + Date.now(),
+        Judul: 'Tes Approval Baru: Anggaran / Cuti',
+        Pesan: 'Ketuk notifikasi ini untuk langsung membuka halaman Approval.',
+        Tipe: isYayasanBoardSession() ? 'approval_anggaran' : 'approval_cuti'
+      };
+      triggerNotifRingAndVibrate(true);
+      showFloatingNotifBanner(sample);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        dispatchSystemNotificationWithClick_(sample);
+      }
     }
 
     function showFloatingNotifBanner(n) {
       currentFloatingNotif = n || null;
       const banner = document.getElementById('floatingNotifBanner');
       if (!banner) return;
+      const route = getApprovalRouteForNotif(n);
       const tEl = document.getElementById('floatingNotifTitle');
       const bEl = document.getElementById('floatingNotifBody');
+      const hEl = document.getElementById('floatingNotifActionHint');
       if (tEl) tEl.innerText = n?.Judul || 'Notifikasi Baru';
       if (bEl) bEl.innerText = n?.Pesan || '-';
+      if (hEl) hEl.innerHTML = route.isApproval ? 'Buka Approval &rarr;' : 'Lihat &rarr;';
       banner.classList.remove('hidden');
       if (floatingNotifTimer) clearTimeout(floatingNotifTimer);
       floatingNotifTimer = setTimeout(() => {
         banner.classList.add('hidden');
-      }, 6500);
+      }, 9500);
     }
 
     function hideFloatingNotifBanner(ev) {
@@ -918,8 +996,46 @@
       if (target) openNotificationTarget(target);
     }
 
+    async function dispatchSystemNotificationWithClick_(n) {
+      try {
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        const route = getApprovalRouteForNotif(n);
+        const title = String((n && n.Judul) || 'HRIS Personal Al Qalam');
+        const opts = {
+          body: String((n && n.Pesan) || ''),
+          icon: './icon-192.png',
+          badge: './icon-192.png',
+          tag: String((n && n.ID_Notif) || 'hris-approval'),
+          renotify: true,
+          vibrate: route.isApproval ? [240, 80, 240, 80, 320] : [140, 60, 140],
+          data: {
+            tab: route.tab,
+            sub: route.sub,
+            tipe: String((n && n.Tipe) || ''),
+            idNotif: String((n && n.ID_Notif) || ''),
+            refId: String((n && n.Ref_ID) || '')
+          }
+        };
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg && typeof reg.showNotification === 'function') {
+              await reg.showNotification(title, opts);
+              return;
+            }
+          } catch (eSw) {}
+        }
+        const sysN = new Notification(title, opts);
+        sysN.onclick = () => {
+          try { window.focus(); } catch (e) {}
+          openNotificationTarget(n);
+          try { sysN.close(); } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
     function alertIncomingNotifications(list) {
-      const items = (list || []).filter(n => n && n.ID_Notif && String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca');
+      const items = (list || []).filter(n => n && n.ID_Notif && isNotifUnreadClient_(n));
       if (!items.length) return;
       let alerted = [];
       try {
@@ -930,23 +1046,23 @@
       if (!fresh.length) return;
       fresh.forEach(n => alerted.push(n.ID_Notif));
       try {
-        localStorage.setItem(STORAGE_ALERTED_NOTIF_KEY, JSON.stringify(alerted.slice(-120)));
+        localStorage.setItem(STORAGE_ALERTED_NOTIF_KEY, JSON.stringify(alerted.slice(-160)));
       } catch (e) {}
-      const latest = fresh[0];
-      triggerNotifRingAndVibrate();
+      const latest = fresh.find(n => getApprovalRouteForNotif(n).isApproval) || fresh[0];
+      const route = getApprovalRouteForNotif(latest);
+      triggerNotifRingAndVibrate(route.isApproval);
       showFloatingNotifBanner(latest);
-      try {
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          new Notification(latest.Judul || 'HRIS Personal Al Qalam', { body: latest.Pesan || '' });
-        }
-      } catch (e) {}
+      dispatchSystemNotificationWithClick_(latest);
     }
 
     function openNotificationTarget(n) {
-      if (n && n.ID_Notif && String(n.Status_Baca || '').toLowerCase() !== 'dibaca') {
+      if (n && n.ID_Notif && isNotifUnreadClient_(n)) {
         n.Status_Baca = 'Dibaca';
+        if (String(n.ID_Notif).indexOf('LIVE-') === 0) {
+          markVirtualNotifsReadLocal_([n.ID_Notif]);
+        }
         updateNotifBellBadgeUI();
-        if (isLiveBackend) {
+        if (isLiveBackend && String(n.ID_Notif).indexOf('LIVE-') !== 0) {
           if (isGasPersonal) {
             google.script.run.markPersonalNotificationsRead(pSessionUser, n.ID_Notif);
           } else {
@@ -954,32 +1070,27 @@
           }
         }
       }
-      const tipe = String(n?.Tipe || '');
-      if (tipe === 'approval_cuti') {
-        switchPersonalTab('approval');
-        switchApprovalSub('cuti');
+      const route = getApprovalRouteForNotif(n);
+      if (route.tab === 'approval') {
+        if (route.sub) {
+          activeApprovalSub = route.sub;
+        }
+        switchPersonalTab('approval', false, !!route.sub);
+        if (route.sub) switchApprovalSub(route.sub);
         refreshPersonalData(false);
-      } else if (tipe === 'approval_presensi' || tipe === 'status_presensi') {
-        switchPersonalTab('scanlog');
-        refreshPersonalData(false);
-      } else if (tipe === 'status_cuti') {
-        switchPersonalTab('cuti');
-        refreshPersonalData(false);
-      } else if (tipe === 'status_presensi') {
-        switchPersonalTab('scanlog');
-        refreshPersonalData(false);
-      } else if (tipe === 'approval_pinjaman') {
-        switchPersonalTab('approval');
-        switchApprovalSub('pinjaman');
-        refreshPersonalData(false);
-      } else if (tipe === 'pinjaman' || tipe === 'status_pinjaman') {
-        switchPersonalTab('pinjaman');
+      } else if (route.tab) {
+        switchPersonalTab(route.tab);
         refreshPersonalData(false);
       }
     }
 
     function markAllNotifsReadUI() {
-      (pState.notifications || []).forEach(n => { n.Status_Baca = 'Dibaca'; });
+      const virtualIds = [];
+      (pState.notifications || []).forEach(n => {
+        n.Status_Baca = 'Dibaca';
+        if (n.ID_Notif && String(n.ID_Notif).indexOf('LIVE-') === 0) virtualIds.push(n.ID_Notif);
+      });
+      if (virtualIds.length) markVirtualNotifsReadLocal_(virtualIds);
       updateNotifBellBadgeUI();
       if (isLiveBackend) {
         if (isGasPersonal) {
@@ -1002,12 +1113,17 @@
           return;
         }
         if (!res || !res.success) return;
-        const prevUnread = (pState.notifications || []).filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+        const prevUnread = (pState.notifications || []).filter(n => isNotifUnreadClient_(n)).length;
         pState.notifications = res.notifications || [];
         updateNotifBellBadgeUI();
-        const nextUnread = (pState.notifications || []).filter(n => String(n.Status_Baca || 'Belum').toLowerCase() !== 'dibaca').length;
+        const nextUnread = (pState.notifications || []).filter(n => isNotifUnreadClient_(n)).length;
         alertIncomingNotifications(pState.notifications);
-        if (nextUnread > prevUnread) {
+        const ac = res.approvalCounts;
+        const sig = ac ? `${ac.cuti}|${ac.pinjaman}|${ac.anggaran}` : '';
+        if (sig && sig !== lastKnownApprovalSig) {
+          lastKnownApprovalSig = sig;
+          refreshPersonalData(false);
+        } else if (nextUnread > prevUnread) {
           refreshPersonalData(false);
         }
       };
@@ -1020,7 +1136,7 @@
 
     function startNotifPolling() {
       stopNotifPolling();
-      const intervalMs = 85000 + Math.floor(Math.random() * 15000);
+      const intervalMs = 40000 + Math.floor(Math.random() * 10000);
       notifPollTimer = setInterval(pollPersonalNotifications, intervalMs);
     }
 
@@ -1349,9 +1465,31 @@
         }
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.addEventListener('message', (ev) => {
+            const d = ev && ev.data;
+            if (d && d.type === 'HRIS_NOTIF_CLICK' && pSessionUser) {
+              hideFloatingNotifBanner();
+              closeNotifInboxModal();
+              openNotificationTarget({
+                ID_Notif: d.idNotif || '',
+                Tipe: d.tipe || 'approval',
+                Ref_ID: d.refId || '',
+                _route: { tab: d.tab || 'approval', sub: d.sub || '' }
+              });
+            }
+          });
         }
       } catch (e) {}
     }
+
+    let _pendingNotifRouteFromUrl = (() => {
+      try {
+        const sp = new URLSearchParams(window.location.search || '');
+        const t = sp.get('notifTab');
+        if (!t) return null;
+        return { tab: t, sub: sp.get('notifSub') || '', idNotif: sp.get('notifId') || '' };
+      } catch (e) { return null; }
+    })();
 
     function getSeedDemoPersonalDB() {
       const today = formatLocalIsoDate(new Date());
@@ -1438,6 +1576,9 @@
       applyGasMobileViewportFix();
       window.addEventListener('resize', applyGasMobileViewportFix);
       window.addEventListener('orientationchange', () => setTimeout(applyGasMobileViewportFix, 120));
+      ['pointerdown', 'touchstart', 'keydown'].forEach(evtName => {
+        window.addEventListener(evtName, () => unlockNotificationAudio(), { once: true, passive: true });
+      });
       registerPwaManifest();
       updateLiveClock();
       setInterval(updateLiveClock, 1000);
@@ -1592,7 +1733,22 @@
         }, 120);
       } else {
         banner?.classList.add('hidden');
-        if (isYayasanBoardSession()) {
+        if (_pendingNotifRouteFromUrl && _pendingNotifRouteFromUrl.tab) {
+          const r = _pendingNotifRouteFromUrl;
+          _pendingNotifRouteFromUrl = null;
+          if (r.idNotif && r.idNotif.indexOf('LIVE-') === 0) markVirtualNotifsReadLocal_([r.idNotif]);
+          if (r.tab === 'approval') {
+            if (r.sub) activeApprovalSub = r.sub;
+            switchPersonalTab('approval', true, !!r.sub);
+            if (r.sub) switchApprovalSub(r.sub);
+          } else {
+            switchPersonalTab(r.tab, true);
+          }
+          try {
+            const cleanUrl = window.location.pathname + (window.location.hash || '');
+            window.history.replaceState({}, '', cleanUrl);
+          } catch (e) {}
+        } else if (isYayasanBoardSession()) {
           switchPersonalTab('exec-keu', true);
         } else {
           switchPersonalTab('home', true);
@@ -2606,7 +2762,7 @@
       switchProfileSub('bio');
     }
 
-    function switchPersonalTab(tab, forceBypass) {
+    function switchPersonalTab(tab, forceBypass, keepSub) {
       if (!forceBypass && pSessionUser && pSessionUser.mustChangePassword && tab !== 'profil') {
         Swal.fire('Ganti Password Dulu', 'Login pertama kali wajib mengubah password standar (123456) terlebih dahulu.', 'warning');
         switchProfileSub('bio');
@@ -2633,6 +2789,20 @@
         }
       });
       if (tab === 'scanlog') renderPersonalScanlog();
+      if (tab === 'approval') {
+        if (!keepSub) {
+          const curCnt = activeApprovalSub === 'cuti'
+            ? (pState.approvalCuti?.length || 0)
+            : (activeApprovalSub === 'pinjaman' ? (pState.approvalPinjaman?.length || 0) : (pState.approvalAnggaranTransaksi?.length || 0));
+          if (curCnt === 0) {
+            if ((pState.approvalAnggaranTransaksi?.length || 0) > 0) switchApprovalSub('anggaran');
+            else if ((pState.approvalCuti?.length || 0) > 0) switchApprovalSub('cuti');
+            else if ((pState.approvalPinjaman?.length || 0) > 0) switchApprovalSub('pinjaman');
+            else if (isYayasanBoardSession()) switchApprovalSub('anggaran');
+          }
+        }
+        renderApprovalQueue();
+      }
       if (tab.indexOf('exec-') === 0) {
         renderExecutiveTabs();
         ensureExecutiveSummaryLoaded();
