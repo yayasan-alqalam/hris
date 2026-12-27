@@ -766,6 +766,7 @@
     let sharedAudioCtx = null;
     const STORAGE_READ_VIRTUAL_NOTIF_KEY = 'HRIS_ALQALAM_READ_VIRTUAL_NOTIF_V1';
     let lastKnownApprovalSig = '';
+    let lastKnownHrisDataVer = '';
 
     function getReadVirtualNotifIds_() {
       try {
@@ -1128,10 +1129,11 @@
         alertIncomingNotifications(pState.notifications);
         const ac = res.approvalCounts;
         const sig = ac ? `${ac.cuti}|${ac.pinjaman}|${ac.anggaran}` : '';
-        if (sig && sig !== lastKnownApprovalSig) {
-          lastKnownApprovalSig = sig;
-          refreshPersonalData(false);
-        } else if (nextUnread > prevUnread) {
+        const newVer = String(res.hrisDataVer || '');
+        const verChanged = !!(newVer && lastKnownHrisDataVer && newVer !== lastKnownHrisDataVer);
+        if (newVer) lastKnownHrisDataVer = newVer;
+        if (verChanged || (sig && sig !== lastKnownApprovalSig) || nextUnread > prevUnread) {
+          if (sig) lastKnownApprovalSig = sig;
           refreshPersonalData(false);
         }
       };
@@ -1144,7 +1146,7 @@
 
     function startNotifPolling() {
       stopNotifPolling();
-      const intervalMs = 40000 + Math.floor(Math.random() * 10000);
+      const intervalMs = 20000 + Math.floor(Math.random() * 5000);
       notifPollTimer = setInterval(pollPersonalNotifications, intervalMs);
     }
 
@@ -1156,7 +1158,13 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && pSessionUser && (Date.now() - lastNotifPollAt > 30000)) {
+      if (!document.hidden && pSessionUser && (Date.now() - lastNotifPollAt > 5000)) {
+        pollPersonalNotifications();
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (pSessionUser && navigator.onLine && (Date.now() - lastNotifPollAt > 5000)) {
         pollPersonalNotifications();
       }
     });
@@ -1799,7 +1807,7 @@
           applyPendingOutboxOverlayToTodayRec(queue);
           renderAllPersonalUI();
           if (isYayasanBoardSession()) {
-            loadExecutiveSummary(!!showToast);
+            loadExecutiveSummary(false);
           }
           await renderOutboxQueueBanner();
           return cached;
@@ -1814,16 +1822,10 @@
       document.getElementById('appShell').classList.remove('hidden');
       ensureScanlogFilterDates(false);
       applyFirstLoginPasswordMode();
-      const cached = await loadCachedDashboardIfAny();
-      const cacheAgeMs = cached && cached._cachedAt ? (Date.now() - Number(cached._cachedAt)) : Infinity;
-      const isFreshSameDayCache = cached && (cached.pegawai || cached.canApprove) && cacheAgeMs < (4 * 60 * 60 * 1000);
-      if (isFreshSameDayCache) {
-        setTimeout(() => {
-          if (pSessionUser && navigator.onLine) refreshPersonalData(false);
-        }, 2500 + Math.floor(Math.random() * 14000));
-      } else {
-        refreshPersonalData(false);
-      }
+      await loadCachedDashboardIfAny();
+      setTimeout(() => {
+        if (pSessionUser && navigator.onLine) refreshPersonalData(false);
+      }, 60);
       refreshDeviceGPS(false);
       startNotifPolling();
       setTimeout(() => {
@@ -1891,6 +1893,7 @@
             }
             return;
           }
+          if (res.hrisDataVer) lastKnownHrisDataVer = String(res.hrisDataVer);
           pState = { ...res, _cachedAt: Date.now() };
           try {
             if (pSessionUser?.ID_User) {
